@@ -36,7 +36,9 @@ public class SecurityConfig {
 					"#username == authentication.name"))
 				.requestMatchers("/accounts/{username}").access(new WebExpressionAuthorizationManager(
 					"#username == authentication.name or hasRole('ADMIN')"))
-					.requestMatchers("/transactions/{username}/{accountId}/{transactionId}").access(new WebExpressionAuthorizationManager(
+				.requestMatchers("/transactions/{username}/{accountId}/money-transfer").access(new WebExpressionAuthorizationManager(
+					"#username == authentication.name"))
+				.requestMatchers("/transactions/{username}/{accountId}/{transactionId}").access(new WebExpressionAuthorizationManager(
 					"#username == authentication.name or hasRole('ADMIN')"))
 				.requestMatchers("/transactions/{username}/{accountId}").access(new WebExpressionAuthorizationManager(
 					"#username == authentication.name or hasRole('ADMIN')"))
