@@ -737,7 +737,7 @@ class LedgerControllerTests {
     }
 
     @Test
-    void testTransactionPostRequest() {
+    void testTransactionPostRequest() throws Exception {
 
         Instant timestamp = Instant.now();
         TransactionResponseDTO mockDTO = new TransactionResponseDTO(25L, 26L, new BigDecimal("250.00"),
@@ -748,51 +748,124 @@ class LedgerControllerTests {
 
         TransactionCreationDTO mockBody 
             = new TransactionCreationDTO(1111L, new BigDecimal("1.00"), "MOCK");
+
+        mockMvc.perform(post("/transactions/user/25/money-transfer")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/transactions/user/25/money-transfer").with(user("not_user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody))
+            .header("Idempotency-Key", "key")).andExpect(status().isForbidden());
         
-        restTestClient.post().uri("/users/13/accounts/25/money-transfer")
-            .header("Idempotency-Key", "key").body(mockBody).exchange().expectStatus().isCreated()
-            .expectHeader().contentType(MediaType.APPLICATION_JSON).expectBody().jsonPath("senderId")
-            .isEqualTo(25L).jsonPath("receiverId").isEqualTo(26L).jsonPath("amount")
-            .isEqualTo(new BigDecimal("250.0")).jsonPath("currency").isEqualTo("USD")
-            .jsonPath("timestamp").isEqualTo(timestamp.toString()).jsonPath("id").isEqualTo(88L);
+        mockMvc.perform(post("/transactions/user/25/money-transfer").with(user("user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody))
+            .header("Idempotency-Key", "key")).andExpect(status().isCreated())
+            .andExpect(jsonPath("senderId").value(25L)).andExpect(jsonPath("receiverId").value(26L))
+            .andExpect(jsonPath("amount").value(new BigDecimal("250.0"))).andExpect(jsonPath("currency").value("USD"))
+            .andExpect(jsonPath("timestamp").value(timestamp.toString())).andExpect(jsonPath("id").value(88L));
+
+        mockMvc.perform(post("/transactions/user/25/money-transfer").with(user("admin").roles("ADMIN"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody))
+            .header("Idempotency-Key", "key")).andExpect(status().isForbidden());
         
         when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(38L), any(TransactionCreationDTO.class)))
             .thenThrow(new IdempotencyKeyAlreadyExistsException());
 
-        restTestClient.post().uri("/users/14/accounts/38/money-transfer").header("Idempotency-Key", "key")
-            .body(mockBody).exchange().expectStatus().is4xxClientError().expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN)
-            .expectBody(String.class).isEqualTo("Key already exists.");
+        mockMvc.perform(post("/transactions/user/38/money-transfer")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/transactions/user/38/money-transfer").with(user("not_user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/transactions/user/38/money-transfer").with(user("admin").roles("ADMIN"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/transactions/user/38/money-transfer").with(user("user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isConflict()).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
+            .andExpect(result -> assertTrue(result.getResolvedException() instanceof IdempotencyKeyAlreadyExistsException));
 
         when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(83L), any(TransactionCreationDTO.class)))
             .thenThrow(new InvalidTransferException());
 
-        restTestClient.post().uri("/users/41/accounts/83/money-transfer").header("Idempotency-Key", "key")
-            .body(mockBody).exchange().expectStatus().is4xxClientError().expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN)
-            .expectBody(String.class).isEqualTo("Account receiving funds must not be the account sending the funds.");
+        mockMvc.perform(post("/transactions/user/83/money-transfer")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/transactions/user/83/money-transfer").with(user("not_user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/transactions/user/83/money-transfer").with(user("admin").roles("ADMIN"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/transactions/user/83/money-transfer").with(user("user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isConflict()).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
+            .andExpect(result -> assertTrue(result.getResolvedException() instanceof InvalidTransferException));
 
         when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(549L), any(TransactionCreationDTO.class)))
             .thenThrow(new AccountNotFoundException(549L));
 
-        restTestClient.post().uri("/users/140/accounts/549/money-transfer")
-            .header("Idempotency-Key", "key").body(mockBody).exchange().expectStatus().is4xxClientError()
-            .expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN).expectBody(String.class)
-            .isEqualTo("Account 549 and/or User 140 may not exist, or Account 549 does not belong to User 140.");
+        mockMvc.perform(post("/transactions/user/549/money-transfer")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/transactions/user/549/money-transfer").with(user("not_user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/transactions/user/549/money-transfer").with(user("admin").roles("ADMIN"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/transactions/user/549/money-transfer").with(user("user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isNotFound()).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
+            .andExpect(result -> assertTrue(result.getResolvedException() instanceof AccountNotFoundException));
 
         when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(2L), any(TransactionCreationDTO.class)))
             .thenThrow(new EntityNotFoundException("Account " + mockBody.receiverId() + " not found."));
-        
-        restTestClient.post().uri("/users/1/accounts/2/money-transfer")
-            .header("Idempotency-Key", "key").body(mockBody).exchange().expectStatus().is4xxClientError()
-            .expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN).expectBody(String.class)
-            .isEqualTo("Account 1111 not found.");    
+
+        mockMvc.perform(post("/transactions/user/2/money-transfer")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/transactions/user/2/money-transfer").with(user("not_user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/transactions/user/2/money-transfer").with(user("admin").roles("ADMIN"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/transactions/user/2/money-transfer").with(user("user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isNotFound()).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
+            .andExpect(result -> assertTrue(result.getResolvedException() instanceof EntityNotFoundException));
 
         when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(101L), any(TransactionCreationDTO.class)))
             .thenThrow(new InsufficientFundsException());
 
-        restTestClient.post().uri("/users/36/accounts/101/money-transfer")
-            .header("Idempotency-Key", "key").body(mockBody).exchange().expectStatus().is4xxClientError()
-            .expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN).expectBody(String.class)
-            .isEqualTo("Not enough funds to make transaction, canceling transaction.");
+        mockMvc.perform(post("/transactions/user/101/money-transfer")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/transactions/user/101/money-transfer").with(user("not_user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/transactions/user/101/money-transfer").with(user("admin").roles("ADMIN"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/transactions/user/101/money-transfer").with(user("user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isPaymentRequired()).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
+            .andExpect(result -> assertTrue(result.getResolvedException() instanceof InsufficientFundsException));
+
+        when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(202L), any(TransactionCreationDTO.class)))
+            .thenThrow(new InvalidUsernameException());
+
+        mockMvc.perform(post("/transactions/user/202/money-transfer")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/transactions/user/202/money-transfer").with(user("not_user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/transactions/user/202/money-transfer").with(user("admin").roles("ADMIN"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/transactions/user/202/money-transfer").with(user("user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
+            .andExpect(status().isForbidden()).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
+            .andExpect(result -> assertTrue(result.getResolvedException() instanceof InvalidUsernameException));
     }
 
     @Test
