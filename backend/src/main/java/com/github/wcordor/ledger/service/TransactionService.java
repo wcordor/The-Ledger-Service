@@ -77,6 +77,13 @@ public class TransactionService {
         Account sender = accountRepository.findWithLockingById(senderId)
         .orElseThrow(() -> new AccountNotFoundException(senderId));
 
+        Long sender_userId = sender.getUserId();
+        LedgerUser sender_user = userRepository.findById(sender_userId).orElseThrow(() -> new UserNotFoundException(sender_userId));
+
+        if (!sender_username.equals(sender_user.getUsername())) {
+            throw new InvalidUsernameException();
+        }
+
         Long receiverId = transactionDTO.receiverId();
 
         Account receiver = accountRepository.findWithLockingById(receiverId)
