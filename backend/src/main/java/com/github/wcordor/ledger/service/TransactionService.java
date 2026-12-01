@@ -74,7 +74,7 @@ public class TransactionService {
             throw new InvalidTransferException();
         }
         
-        Account sender = accountRepository.findWithLockingByIdAndUser_Id(senderId, sender_userId)
+        Account sender = accountRepository.findWithLockingById(senderId)
         .orElseThrow(() -> new AccountNotFoundException(senderId));
 
         Long receiverId = transactionDTO.receiverId();
