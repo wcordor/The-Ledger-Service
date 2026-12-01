@@ -31,13 +31,4 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     Optional<Account> findById(@Param("id") Long id);
     
     List<Account> findByUser_Id(Long id);
-    
-    @EntityGraph(attributePaths = {"sent", "received"})
-    @Query("SELECT a FROM Account a WHERE a.id = :id AND a.user.id = :userId")
-    Optional<Account> findByIdAndUser_Id(@Param("id") Long accountId, @Param("userId") Long userId);
-
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @EntityGraph(attributePaths = {"sent", "received"})
-    @Query("SELECT a FROM Account a WHERE a.id = :id AND a.user.id = :userId")
-    Optional<Account> findWithLockingByIdAndUser_Id(@Param("id") Long accountId, @Param("userId") Long userId);
 }
