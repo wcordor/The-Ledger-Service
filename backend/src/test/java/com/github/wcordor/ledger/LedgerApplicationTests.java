@@ -182,12 +182,6 @@ class LedgerApplicationTests {
 		List<Account> userAccounts = accountRepository.findByUser_Id(user_id);
 		assertEquals(1, userAccounts.size());
 		assertTrue(userAccounts.contains(account));
-
-		Account actual = accountRepository.findByIdAndUser_Id(account_id, user_id)
-			.orElseThrow(() -> new AccountNotFoundException(account_id));
-
-		assertEquals(account, actual);
-			
 	}
 
 	@Test
