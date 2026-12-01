@@ -81,9 +81,9 @@ public class DemoRequestFactory {
         return transaction;
     }
 
-    public TransactionResponseDTO demoMoneyTransfer(Long userId, Long senderId, Long receiverId, BigDecimal amount, String currency) {
+    public TransactionResponseDTO demoMoneyTransfer(String username, Long senderId, Long receiverId, BigDecimal amount, String currency) {
 
-        return transactionService.moneyTransfer(UUID.randomUUID().toString(), userId,
+        return transactionService.moneyTransfer(UUID.randomUUID().toString(), username,
             senderId, new TransactionCreationDTO(receiverId, amount, currency));
     }
 }

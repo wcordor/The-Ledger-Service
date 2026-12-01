@@ -108,12 +108,12 @@ public class UserController {
 		return ResponseEntity.noContent().build();
 	}
 
-	@PostMapping("users/{id}/accounts/{accountId}/money-transfer")
+	@PostMapping("/transactions/{username}/{accountId}/money-transfer")
 	public ResponseEntity<?> newTransaction(@RequestHeader("Idempotency-Key") String idempotencyKey,
-		@PathVariable("id") Long userId, @PathVariable("accountId") Long accountId, @Valid @RequestBody TransactionCreationDTO transactionDTO) {
+		@PathVariable("username") String username, @PathVariable("accountId") Long accountId, @Valid @RequestBody TransactionCreationDTO transactionDTO) {
 
 		return ResponseEntity.status(HttpStatus.CREATED).body(
-			transactionService.moneyTransfer(idempotencyKey, userId, accountId, transactionDTO)
+			transactionService.moneyTransfer(idempotencyKey, username, accountId, transactionDTO)
 		);
 	}
 

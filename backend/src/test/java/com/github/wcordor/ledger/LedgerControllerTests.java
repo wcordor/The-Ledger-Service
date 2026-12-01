@@ -743,7 +743,7 @@ class LedgerControllerTests {
         TransactionResponseDTO mockDTO = new TransactionResponseDTO(25L, 26L, new BigDecimal("250.00"),
             "USD", timestamp, 88L);
 
-        when(transactionService.moneyTransfer(eq("key"), eq(13L), eq(25L), any(TransactionCreationDTO.class)))
+        when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(25L), any(TransactionCreationDTO.class)))
             .thenReturn(mockDTO);
 
         TransactionCreationDTO mockBody 
@@ -756,29 +756,29 @@ class LedgerControllerTests {
             .isEqualTo(new BigDecimal("250.0")).jsonPath("currency").isEqualTo("USD")
             .jsonPath("timestamp").isEqualTo(timestamp.toString()).jsonPath("id").isEqualTo(88L);
         
-        when(transactionService.moneyTransfer(eq("key"), eq(14L), eq(38L), any(TransactionCreationDTO.class)))
+        when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(38L), any(TransactionCreationDTO.class)))
             .thenThrow(new IdempotencyKeyAlreadyExistsException());
 
         restTestClient.post().uri("/users/14/accounts/38/money-transfer").header("Idempotency-Key", "key")
             .body(mockBody).exchange().expectStatus().is4xxClientError().expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN)
             .expectBody(String.class).isEqualTo("Key already exists.");
 
-        when(transactionService.moneyTransfer(eq("key"), eq(41L), eq(83L), any(TransactionCreationDTO.class)))
+        when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(83L), any(TransactionCreationDTO.class)))
             .thenThrow(new InvalidTransferException());
 
         restTestClient.post().uri("/users/41/accounts/83/money-transfer").header("Idempotency-Key", "key")
             .body(mockBody).exchange().expectStatus().is4xxClientError().expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN)
             .expectBody(String.class).isEqualTo("Account receiving funds must not be the account sending the funds.");
 
-        when(transactionService.moneyTransfer(eq("key"), eq(140L), eq(549L), any(TransactionCreationDTO.class)))
-            .thenThrow(new AccountNotFoundException(549L, 140L));
+        when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(549L), any(TransactionCreationDTO.class)))
+            .thenThrow(new AccountNotFoundException(549L));
 
         restTestClient.post().uri("/users/140/accounts/549/money-transfer")
             .header("Idempotency-Key", "key").body(mockBody).exchange().expectStatus().is4xxClientError()
             .expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN).expectBody(String.class)
             .isEqualTo("Account 549 and/or User 140 may not exist, or Account 549 does not belong to User 140.");
 
-        when(transactionService.moneyTransfer(eq("key"), eq(1L), eq(2L), any(TransactionCreationDTO.class)))
+        when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(2L), any(TransactionCreationDTO.class)))
             .thenThrow(new EntityNotFoundException("Account " + mockBody.receiverId() + " not found."));
         
         restTestClient.post().uri("/users/1/accounts/2/money-transfer")
@@ -786,7 +786,7 @@ class LedgerControllerTests {
             .expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN).expectBody(String.class)
             .isEqualTo("Account 1111 not found.");    
 
-        when(transactionService.moneyTransfer(eq("key"), eq(36L), eq(101L), any(TransactionCreationDTO.class)))
+        when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(101L), any(TransactionCreationDTO.class)))
             .thenThrow(new InsufficientFundsException());
 
         restTestClient.post().uri("/users/36/accounts/101/money-transfer")

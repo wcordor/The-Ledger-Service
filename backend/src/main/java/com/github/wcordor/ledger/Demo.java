@@ -132,7 +132,7 @@ public class Demo {
 			logger.info(String.format("Balances before transfer: Account %d - %,.2f %s, Account %d - %,.2f %s",
 				account5_id, account5_bal, account5_currency, account7_id, account7_bal, account7_currency));
 
-			TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(user2_id,
+			TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(username2,
 				account5_id, account7_id, new BigDecimal("500.00"), "USD");
 
 			accountDTO5 = accountService.getAccount(username2, account5_id);
@@ -159,7 +159,7 @@ public class Demo {
 				logger.info(String.format("Balances before transfer: Account %d - %,.2f %s, Account %d - %,.2f %s",
 					account7_id, account7_bal, account7_currency, account5_id, account5_bal, account5_currency));
 
-				requestFactory.demoMoneyTransfer(user3_id, account7_id, account5_id, new BigDecimal("2000.00"), "USD");
+				requestFactory.demoMoneyTransfer(username3, account7_id, account5_id, new BigDecimal("2000.00"), "USD");
 
 				logger.info("");
 			} catch (InsufficientFundsException e) {
@@ -204,7 +204,7 @@ public class Demo {
 			for (int i = 0; i < 20; i++) {
 				CompletableFuture<Void> future1 = CompletableFuture.runAsync(() -> {
 					try {
-						requestFactory.demoMoneyTransfer(user2_id, account5_id, account9_id, new BigDecimal("50.00"), "USD");
+						requestFactory.demoMoneyTransfer(username2, account5_id, account9_id, new BigDecimal("50.00"), "USD");
 					} catch (InsufficientFundsException e) {
 						logger.info("");
 						logger.error("ERROR: " + e.getMessage());
@@ -215,7 +215,7 @@ public class Demo {
 
 				CompletableFuture<Void> future2 = CompletableFuture.runAsync(() -> {
 					try {
-						requestFactory.demoMoneyTransfer(user3_id, account7_id, account9_id, new BigDecimal("25.00"), "USD");
+						requestFactory.demoMoneyTransfer(username3, account7_id, account9_id, new BigDecimal("25.00"), "USD");
 					} catch (InsufficientFundsException e) {
 						logger.info("");
 						logger.error("ERROR: " + e.getMessage());

@@ -57,7 +57,7 @@ public class TransactionService {
     @Retryable(retryFor = { PessimisticLockingFailureException.class }, maxAttempts = 3,
         backoff = @Backoff(delay = 50, maxDelay = 150, multiplier = 2.0))
     @Transactional(rollbackFor = { InsufficientFundsException.class })
-    public TransactionResponseDTO moneyTransfer(String idempotencyKey, Long sender_userId, Long senderId,
+    public TransactionResponseDTO moneyTransfer(String idempotencyKey, String sender_username, Long senderId,
         TransactionCreationDTO transactionDTO) throws InsufficientFundsException {
             
         IdempotencyKey savedKey = idempotencyKeyRepository.findByKey(idempotencyKey).orElse(null);

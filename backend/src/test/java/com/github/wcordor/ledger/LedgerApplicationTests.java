@@ -229,7 +229,7 @@ class LedgerApplicationTests {
 		});
 
 		TransactionCreationDTO transferDTO = new TransactionCreationDTO(account_id, new BigDecimal("300.00"), "USD");
-		transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account3_id, transferDTO);
+		transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account3_id, transferDTO);
 
 		accountService.deleteAccount(account3_id);
 
@@ -429,7 +429,7 @@ class LedgerApplicationTests {
 
 		// acc balance: $1,000, acc2 balance: $200
 		TransactionCreationDTO creationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("400.00"), "USD");
-		TransactionResponseDTO transactionDTO = transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, creationDTO);
+		TransactionResponseDTO transactionDTO = transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, creationDTO);
 
 		accountDTO = accountService.getAccount(username, account_id);
 		accountDTO2 = accountService.getAccount(username2, account2_id);
@@ -439,11 +439,11 @@ class LedgerApplicationTests {
 		
 		TransactionCreationDTO insufficient = new TransactionCreationDTO(account2_id, new BigDecimal("4000.00"), "USD");
 		assertThrows(InsufficientFundsException.class, () -> {
-			transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, insufficient);
+			transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, insufficient);
 		});
 
 		try {
-			transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, insufficient);
+			transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, insufficient);
 		} catch (InsufficientFundsException e) {
 			logger.error("ERROR: " + e.getMessage());
 		}
@@ -468,20 +468,20 @@ class LedgerApplicationTests {
 
 		TransactionCreationDTO sameId = new TransactionCreationDTO(account_id, new BigDecimal("80.00"), "USD");
 		assertThrows(InvalidTransferException.class, () -> {
-			transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, sameId);
+			transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, sameId);
 		});
 
 		assertThrows(AccountNotFoundException.class, () -> {
-			transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, 99L, creationDTO);
+			transactionService.moneyTransfer(UUID.randomUUID().toString(), username, 99L, creationDTO);
 		});
 
-		assertThrows(AccountNotFoundException.class, () -> {
-			transactionService.moneyTransfer(UUID.randomUUID().toString(), 99L, account_id, creationDTO);
+		assertThrows(InvalidUsernameException.class, () -> {
+			transactionService.moneyTransfer(UUID.randomUUID().toString(), username2, account_id, creationDTO);
 		});
 
 		TransactionCreationDTO nonexistent = new TransactionCreationDTO(99L, new BigDecimal("80.00"), "USD");
 		assertThrows(EntityNotFoundException.class, () -> {
-			transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, nonexistent);
+			transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, nonexistent);
 		});
 	
 	}
@@ -489,7 +489,7 @@ class LedgerApplicationTests {
 	@Test
 	void testTransactionFunctions() {
 
-		TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(user_id, account_id, account2_id,
+		TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(username, account_id, account2_id,
 			new BigDecimal("400.00"), "USD");
 		
 		Transaction transaction = requestFactory.getDemoTransaction(transactionDTO.id(), account_id, user_id);
@@ -509,7 +509,7 @@ class LedgerApplicationTests {
 	@Test
 	void checkTransactionDTOFields() {
 
-		TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(user_id, account_id, account2_id,
+		TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(username, account_id, account2_id,
 			new BigDecimal("400.00"), "USD");
 
 		assertNotNull(transactionDTO.id());
@@ -525,7 +525,7 @@ class LedgerApplicationTests {
 	void testTransactionServiceFunctions() {
 
 		TransactionCreationDTO creationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("400.00"), "USD");
-		TransactionResponseDTO transactionDTO = transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, creationDTO);
+		TransactionResponseDTO transactionDTO = transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, creationDTO);
 
 		List<String> transactions = transactionService.getTransactions(username, account_id);
 		assertEquals(1, transactions.size());
@@ -597,7 +597,7 @@ class LedgerApplicationTests {
 		for (int i = 0; i < 50; i++) {
 			CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
 				try {
-					transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, creationDTO);
+					transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, creationDTO);
 				} catch (InsufficientFundsException e) {
 					logger.error("ERROR: " + e.getMessage());
 				}
@@ -629,7 +629,7 @@ class LedgerApplicationTests {
 		for (int i = 0; i < 50; i++) {
 			CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
 				try {
-					transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, creationDTO);
+					transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, creationDTO);
 						
 					successCount.incrementAndGet();
 				} catch (InsufficientFundsException e) {
@@ -743,7 +743,7 @@ class LedgerApplicationTests {
 
 		TransactionCreationDTO transactionCreationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("50.00"), "USD");
 		assertThrows(IdempotencyKeyAlreadyExistsException.class, () -> {
-			transactionService.moneyTransfer(idempotencyKey, user_id, account_id, transactionCreationDTO);
+			transactionService.moneyTransfer(idempotencyKey, username, account_id, transactionCreationDTO);
 		});
 	}
 
