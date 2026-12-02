@@ -39,18 +39,15 @@ public class TransactionService {
     private final TransactionRepository transactionRepository;
     private final UserRepository userRepository;
     private final IdempotencyKeyRepository idempotencyKeyRepository;
-    private final AccountService accountService;
     private final TransactionMapper transactionMapper;
 
     public TransactionService(AccountRepository accountRepository, TransactionRepository transactionRepository,
-        UserRepository userRepository, IdempotencyKeyRepository idempotencyKeyRepository, AccountService accountService,
-        TransactionMapper transactionMapper) {
+        UserRepository userRepository, IdempotencyKeyRepository idempotencyKeyRepository, TransactionMapper transactionMapper) {
             
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
         this.userRepository = userRepository;
         this.idempotencyKeyRepository = idempotencyKeyRepository;
-        this.accountService = accountService;
         this.transactionMapper = transactionMapper;
     }
 
