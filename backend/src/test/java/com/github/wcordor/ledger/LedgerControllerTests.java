@@ -29,7 +29,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.github.wcordor.ledger.controller.UserController;
 import com.github.wcordor.ledger.dtos.accountDTO.AccountCreationDTO;
@@ -62,9 +61,6 @@ import tools.jackson.databind.ObjectMapper;
 @Import(SecurityConfig.class)
 @AutoConfigureRestTestClient
 class LedgerControllerTests {
-    
-    @Autowired
-    private RestTestClient restTestClient;
 
     @MockitoBean
     private UserService userService;
@@ -869,53 +865,51 @@ class LedgerControllerTests {
     }
 
     @Test
-    void testBadTransactionPostRequests() {
+    void testBadTransactionPostRequests() throws Exception {
 
         String nullReceiverId = "Receiver Id must not be null.";
         String nullAmount = "Transfer amount must not be null.";
         String invalidAmount = "Transfer amount must be greater than 0.";
         String blankCurrency = "Please add currency.";
 
-        restTestClient.post().uri("/users/10/accounts/40/money-transfer")
-            .header("Idempotency-Key", "key")
-            .body(new TransactionCreationDTO(null, new BigDecimal("80.00"), "USD")).exchange().expectStatus()
-            .isBadRequest().expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN).expectBody(String.class)
-            .isEqualTo(nullReceiverId);
+        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(null, new BigDecimal("80.00"), "USD")))
+            .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(nullReceiverId));
 
-        restTestClient.post().uri("/users/10/accounts/40/money-transfer")
-            .header("Idempotency-Key", "key")
-            .body(new TransactionCreationDTO(3L, null, "USD")).exchange().expectStatus()
-            .isBadRequest().expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN).expectBody(String.class)
-            .isEqualTo(nullAmount);
+        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, null, "USD")))
+            .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(nullAmount));
 
-        restTestClient.post().uri("/users/10/accounts/40/money-transfer")
-            .header("Idempotency-Key", "key")
-            .body(new TransactionCreationDTO(3L, new BigDecimal("-80.00"), "USD")).exchange().expectStatus()
-            .isBadRequest().expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN).expectBody(String.class)
-            .isEqualTo(invalidAmount);
+        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, new BigDecimal("-80.00"), "USD")))
+            .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(invalidAmount));
 
-        restTestClient.post().uri("/users/10/accounts/40/money-transfer")
-            .header("Idempotency-Key", "key")
-            .body(new TransactionCreationDTO(3L, BigDecimal.ZERO, "USD")).exchange().expectStatus()
-            .isBadRequest().expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN).expectBody(String.class)
-            .isEqualTo(invalidAmount);
+        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, BigDecimal.ZERO, "USD")))
+            .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(invalidAmount));
 
-        restTestClient.post().uri("/users/10/accounts/40/money-transfer")
-            .header("Idempotency-Key", "key")
-            .body(new TransactionCreationDTO(3L, new BigDecimal("80.00"), null)).exchange().expectStatus()
-            .isBadRequest().expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN).expectBody(String.class)
-            .isEqualTo(blankCurrency);
+        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, new BigDecimal("80.00"), null)))
+            .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(blankCurrency));
 
-        restTestClient.post().uri("/users/10/accounts/40/money-transfer")
-            .header("Idempotency-Key", "key")
-            .body(new TransactionCreationDTO(null, null, null)).exchange().expectStatus()
-            .isBadRequest().expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN).expectBody(String.class)
-            .value(message -> assertTrue(message.contains(nullReceiverId) && message.contains(nullAmount) && message.contains(blankCurrency)));
+        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, new BigDecimal("80.00"), " ")))
+            .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(blankCurrency));
 
-        restTestClient.post().uri("/users/10/accounts/40/money-transfer")
-            .header("Idempotency-Key", "key")
-            .body(new TransactionCreationDTO(3L, new BigDecimal("80.00"), " ")).exchange().expectStatus()
-            .isBadRequest().expectHeader().contentTypeCompatibleWith(MediaType.TEXT_PLAIN).expectBody(String.class)
-            .isEqualTo(blankCurrency);
+        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(null, null, null)))
+            .header("Idempotency-Key", "key")).andExpect(status().isBadRequest())
+            .andExpect(result -> {
+                String responseBody = result.getResponse().getContentAsString();
+                assertTrue(responseBody.contains(nullReceiverId) && responseBody.contains(nullAmount)
+                    && responseBody.contains(blankCurrency));
+            });
     }
 }
