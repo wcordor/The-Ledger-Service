@@ -64,7 +64,7 @@ public class UserService implements UserDetailsService {
         }
         
         user.setUsername(userDTO.username());
-        user.setPassword(userDTO.password());
+        user.setPassword(passwordEncoder.encode(userDTO.password()));
         user.setRole(userDTO.role());
 
         @SuppressWarnings("null")
@@ -167,11 +167,11 @@ public class UserService implements UserDetailsService {
         }
 
         if (userDTO.getPassword().isPresent()) {
-            user.setPassword(userDTO.getPassword().get());
-
             if (userDTO.getPassword().get() == null || userDTO.getPassword().get().isBlank()) {
                 throw new NullPatchFieldException();
             };
+
+            user.setPassword(passwordEncoder.encode(userDTO.getPassword().get()));
         }
 
         IdempotencyKey newKey = new IdempotencyKey(idempotencyKey, LocalDateTime.now().plusHours(24));
