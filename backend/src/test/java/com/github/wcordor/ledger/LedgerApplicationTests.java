@@ -67,16 +67,19 @@ class LedgerApplicationTests {
 	private UserService userService;
 
     @Autowired
-    DemoRequestFactory requestFactory;
+    private DemoRequestFactory requestFactory;
 
 	@Autowired
-	AccountMapper accountMapper;
+	private AccountMapper accountMapper;
 
 	@Autowired
-	UserMapper userMapper;
+	private UserMapper userMapper;
 
 	@Autowired
-	TransactionMapper transactionMapper;
+	private TransactionMapper transactionMapper;
+
+	@Autowired
+	private BCryptPasswordEncoder passwordEncoder;
 
     private AccountResponseDTO accountDTO;
     private Account account;
