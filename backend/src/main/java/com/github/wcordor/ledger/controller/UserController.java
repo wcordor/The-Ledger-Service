@@ -95,8 +95,8 @@ public class UserController {
 	}
 
 	@PatchMapping("/accounts/{username}/{accountId}")
-	public ResponseEntity<?> changeAccountName(@RequestHeader("Idempotency-Key") String idempotencyKey, @PathVariable("accountId") Long accountId,
-		@RequestBody AccountPatchDTO patchDTO) {
+	public ResponseEntity<?> changeAccountName(@RequestHeader("Idempotency-Key") String idempotencyKey, @PathVariable("username") String username,
+		@PathVariable("accountId") Long accountId, @RequestBody AccountPatchDTO patchDTO) {
 
 		return ResponseEntity.ok(accountService.changeName(idempotencyKey, accountId, patchDTO));
 	}
