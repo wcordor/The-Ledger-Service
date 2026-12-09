@@ -96,6 +96,13 @@ public class AccountService {
         Account account = accountRepository.findWithLockingById(accountId)
             .orElseThrow(() -> new AccountNotFoundException(accountId));
 
+        Long userId = account.getUserId();
+        LedgerUser user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+        
+        if (!username.equals(user.getUsername())) {
+            throw new InvalidUsernameException();
+        }
+
         if (accountDTO.getName().isPresent()) {
             account.setName(accountDTO.getName().get());
 
