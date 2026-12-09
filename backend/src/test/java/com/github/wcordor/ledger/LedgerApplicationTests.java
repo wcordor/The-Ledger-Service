@@ -279,6 +279,8 @@ class LedgerApplicationTests {
 		user.setPassword("pass-word");
 		user.setRole(Role.ADMIN);
 		assertEquals("user1", user.getUsername());
+
+		// check that setPassword() changes password; encoding done in service layer
 		assertEquals("pass-word", user.getPassword());
 		assertEquals(Role.ADMIN, user.getRole());
 
