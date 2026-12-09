@@ -13,6 +13,12 @@ import com.github.wcordor.ledger.entity.LedgerUser;
 
 @Component
 public class UserMapper {
+
+    private final BCryptPasswordEncoder passwordEncoder;
+
+    public UserMapper(BCryptPasswordEncoder passwordEncoder) {
+        this.passwordEncoder = passwordEncoder;
+    }
     
     public UserResponseDTO toDTO(LedgerUser user) {
         String firstName = user.getFirstName();
