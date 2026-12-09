@@ -1,5 +1,7 @@
 package com.github.wcordor.ledger.mapper;
 
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+
 import java.util.List;
 
 import org.springframework.stereotype.Component;
@@ -27,6 +29,8 @@ public class UserMapper {
     }
 
     public LedgerUser toUser(UserCreationDTO userDTO) {
-        return new LedgerUser(userDTO.firstName(), userDTO.lastName(), userDTO.username(), userDTO.password(), userDTO.role());
+        String password = passwordEncoder.encode(userDTO.password());
+        
+        return new LedgerUser(userDTO.firstName(), userDTO.lastName(), userDTO.username(), password, userDTO.role());
     }
 }
