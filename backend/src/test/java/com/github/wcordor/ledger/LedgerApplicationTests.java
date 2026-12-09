@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.openapitools.jackson.nullable.JsonNullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import com.github.wcordor.ledger.dtos.accountDTO.*;
 import com.github.wcordor.ledger.dtos.transactionDTO.*;
@@ -255,13 +256,13 @@ class LedgerApplicationTests {
 		assertEquals("Account", user.getFirstName());
 		assertEquals("Owner I", user.getLastName());
 		assertEquals("owner1", user.getUsername());
-		assertEquals("password", user.getPassword());
+		assertTrue(passwordEncoder.matches("password", user.getPassword()));
 		assertEquals(Role.USER, user.getRole());
 		assertNotNull(user2_id);
 		assertEquals("Account", user2.getFirstName());
 		assertEquals("Owner II", user2.getLastName());
 		assertEquals("owner2", user2.getUsername());
-		assertEquals("password2", user2.getPassword());
+		assertTrue(passwordEncoder.matches("password2", user2.getPassword()));
 		assertEquals(Role.ADMIN, user2.getRole());
 
 		assertEquals(1, user.getAccounts().size());
@@ -333,7 +334,8 @@ class LedgerApplicationTests {
 
 		user = requestFactory.getDemoUser("replace");
 		assertEquals(Role.USER, user.getRole());
-		assertEquals("newpassword", user.getPassword());
+		assertNotEquals("newpassword", user.getPassword());
+		assertTrue(passwordEncoder.matches("newpassword", user.getPassword()));
 
 		String usernamePUT = userDTO.username();
 		assertThrows(UserDeletionFailureException.class, () -> {
@@ -381,7 +383,8 @@ class LedgerApplicationTests {
 		assertEquals("User", userDTO.firstName());
 		assertEquals("PATCH", userDTO.lastName());
 		assertEquals("patchuser", userDTO.username());
-		assertEquals("passwordchange", user.getPassword());
+		assertNotEquals("passwordchange", user.getPassword());
+		assertTrue(passwordEncoder.matches("passwordchange", user.getPassword()));
 
 		UserPatchDTO nullPatch = new UserPatchDTO(JsonNullable.of(null), JsonNullable.undefined(), JsonNullable.undefined(),
 			JsonNullable.undefined());
