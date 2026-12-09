@@ -98,7 +98,7 @@ public class UserController {
 	public ResponseEntity<?> changeAccountName(@RequestHeader("Idempotency-Key") String idempotencyKey, @PathVariable("username") String username,
 		@PathVariable("accountId") Long accountId, @RequestBody AccountPatchDTO patchDTO) {
 
-		return ResponseEntity.ok(accountService.changeName(idempotencyKey, accountId, patchDTO));
+		return ResponseEntity.ok(accountService.changeName(idempotencyKey, username, accountId, patchDTO));
 	}
 
 	@DeleteMapping("/admin/{accountId}/remove")

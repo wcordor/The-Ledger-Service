@@ -556,7 +556,7 @@ class LedgerControllerTests {
         AccountResponseDTO mockDTO = new AccountResponseDTO("PATCH", new BigDecimal("250.00"), "EUR",
             "mockuser", mockTransactions, 544L);
 
-        when(accountService.changeName(eq("key"), eq(544L), any(AccountPatchDTO.class))).thenReturn(mockDTO);
+        when(accountService.changeName(eq("key"), eq("user"), eq(544L), any(AccountPatchDTO.class))).thenReturn(mockDTO);
 
         AccountPatchDTO mockBody = new AccountPatchDTO(JsonNullable.of("mock_body"));
 
@@ -570,7 +570,7 @@ class LedgerControllerTests {
 
         mockMvc.perform(patch("/accounts/user/544").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
         
-        when(accountService.changeName(eq("key"), eq(89L), any(AccountPatchDTO.class)))
+        when(accountService.changeName(eq("key"), eq("user"), eq(89L), any(AccountPatchDTO.class)))
             .thenThrow(new AccountNotFoundException(89L));
 
         mockMvc.perform(patch("/accounts/user/89")).andExpect(status().isUnauthorized());
@@ -581,7 +581,7 @@ class LedgerControllerTests {
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof AccountNotFoundException));
 
-        when(accountService.changeName(eq("key"), eq(22L), any(AccountPatchDTO.class)))
+        when(accountService.changeName(eq("key"), eq("user"), eq(22L), any(AccountPatchDTO.class)))
             .thenThrow(new IdempotencyKeyAlreadyExistsException());
 
         mockMvc.perform(patch("/accounts/user/22")).andExpect(status().isUnauthorized());
@@ -592,7 +592,7 @@ class LedgerControllerTests {
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof IdempotencyKeyAlreadyExistsException));
 
-        when(accountService.changeName(eq("key"), eq(222L), any(AccountPatchDTO.class)))
+        when(accountService.changeName(eq("key"), eq("user"), eq(222L), any(AccountPatchDTO.class)))
             .thenThrow(new NullPatchFieldException());
 
         mockMvc.perform(patch("/accounts/user/222")).andExpect(status().isUnauthorized());

@@ -82,7 +82,7 @@ public class AccountService {
     }
 
     @Transactional
-    public AccountResponseDTO changeName(String idempotencyKey, Long accountId, AccountPatchDTO accountDTO) {
+    public AccountResponseDTO changeName(String idempotencyKey, String username, Long accountId, AccountPatchDTO accountDTO) {
         IdempotencyKey savedKey = idempotencyKeyRepository.findByKey(idempotencyKey).orElse(null);
 
         if (savedKey != null) {

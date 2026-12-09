@@ -203,19 +203,18 @@ class LedgerApplicationTests {
 		assertEquals(accountDTO3, getAccount);
 
 		AccountPatchDTO patchDTO = new AccountPatchDTO(JsonNullable.of("Savings"));
-		accountDTO3 = accountService.changeName(UUID.randomUUID().toString(),
-			account3_id, patchDTO);
+		accountDTO3 = accountService.changeName(UUID.randomUUID().toString(), username, account3_id, patchDTO);
 
 		assertEquals("Savings", accountDTO3.name());
 
 		AccountPatchDTO nullPatch = new AccountPatchDTO(JsonNullable.of(null));
 		assertThrows(NullPatchFieldException.class, () -> {
-			accountService.changeName(UUID.randomUUID().toString(), account3_id, nullPatch);
+			accountService.changeName(UUID.randomUUID().toString(), username, account3_id, nullPatch);
 		});
 
 		AccountPatchDTO blankPatch = new AccountPatchDTO(JsonNullable.of(" "));
 		assertThrows(NullPatchFieldException.class, () -> {
-			accountService.changeName(UUID.randomUUID().toString(), account3_id, blankPatch);
+			accountService.changeName(UUID.randomUUID().toString(), username, account3_id, blankPatch);
 		});
 
 		assertThrows(AccountDeletionFailureException.class, () -> {
@@ -238,6 +237,10 @@ class LedgerApplicationTests {
 
 		assertThrows(InvalidUsernameException.class, () -> {
 			accountService.getAccount(username2, account_id);
+		});
+
+		assertThrows(InvalidUsernameException.class, () -> {
+			accountService.changeName(UUID.randomUUID().toString(), username2, account_id, patchDTO);
 		});
 
 		assertThrows(UserNotFoundException.class, () -> {
@@ -732,7 +735,7 @@ class LedgerApplicationTests {
 
 		AccountPatchDTO accountPatchDTO = new AccountPatchDTO(JsonNullable.of("Idempotent Account"));
 		assertThrows(IdempotencyKeyAlreadyExistsException.class, () -> {
-			accountService.changeName(idempotencyKey, account_id, accountPatchDTO);
+			accountService.changeName(idempotencyKey, username, account_id, accountPatchDTO);
 		});
 
 		TransactionCreationDTO transactionCreationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("50.00"), "USD");
