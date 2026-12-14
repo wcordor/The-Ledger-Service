@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -142,9 +143,9 @@ class LedgerControllerTests {
 
         when(userService.createUser(eq("key"), any(UserCreationDTO.class))).thenReturn(mockDTO);
 
-        mockMvc.perform(post("/admin")).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/admin").with(user("user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/admin").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/admin").with(user("user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isCreated())
             .andExpect(jsonPath("firstName").value("Mock")).andExpect(jsonPath("lastName").value("POST"))
             .andExpect(jsonPath("username").value("mockuser")).andExpect(jsonPath("accounts").isEmpty())
@@ -153,9 +154,9 @@ class LedgerControllerTests {
         when(userService.createUser(eq("key"), any(UserCreationDTO.class)))
             .thenThrow(new IdempotencyKeyAlreadyExistsException());
 
-        mockMvc.perform(post("/admin")).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/admin").with(user("user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/admin").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/admin").with(user("user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isConflict())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof IdempotencyKeyAlreadyExistsException));
@@ -171,47 +172,47 @@ class LedgerControllerTests {
         String passwordInvalid = "Password must not be blank.";
         String roleInvalid = "Role must not be blank.";
 
-        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO(null, "lastName", "username", "password", Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(firstNameInvalid));
 
-        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO(" ", "lastName", "username", "password", Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(firstNameInvalid));
 
-        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", null, "username", "password", Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(lastNameInvalid));
 
-        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", " ", "username", "password", Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(lastNameInvalid));
         
-        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", "lastName", null, "password", Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(usernameInvalid));
 
-        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", "lastName", " ", "password", Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(usernameInvalid));
 
-        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", "lastName", "username", null, Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(passwordInvalid));
 
-        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", "lastName", "username", " ", Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(passwordInvalid));
 
-        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", "lastName", "username", "password", null)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(roleInvalid));
 
-        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", "lastName", "username", "password", null)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(roleInvalid));
 
-        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO(null, null, null, null, null)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest())
             .andExpect(result -> {
@@ -220,7 +221,7 @@ class LedgerControllerTests {
                     && responseBody.contains(passwordInvalid) && responseBody.contains(roleInvalid));
             });
 
-        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/admin").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO(" ", " ", " ", " ", null)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest())
             .andExpect(result -> {
@@ -240,9 +241,9 @@ class LedgerControllerTests {
 
         when(userService.replaceUser(eq("replace"), any(UserCreationDTO.class))).thenReturn(mockDTO);
 
-        mockMvc.perform(put("/admin/replace")).andExpect(status().isUnauthorized());
-        mockMvc.perform(put("/admin/replace").with(user("user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(put("/admin/replace").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(put("/admin/replace").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/admin/replace").with(user("user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(put("/admin/replace").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody))).andExpect(status().isOk())
             .andExpect(jsonPath("firstName").value("Mock")).andExpect(jsonPath("lastName").value("PUT"))
             .andExpect(jsonPath("username").value("replace")).andExpect(jsonPath("accounts").value(mockAccounts))
@@ -250,9 +251,9 @@ class LedgerControllerTests {
 
         when(userService.replaceUser(eq("not_real"), any(UserCreationDTO.class))).thenThrow(new UserNotFoundException("not_real"));
 
-        mockMvc.perform(put("/admin/not_real")).andExpect(status().isUnauthorized());
-        mockMvc.perform(put("/admin/not_real").with(user("user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(put("/admin/not_real").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(put("/admin/not_real").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/admin/not_real").with(user("user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(put("/admin/not_real").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody))).andExpect(status().isNotFound())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof UserNotFoundException));
@@ -267,47 +268,47 @@ class LedgerControllerTests {
         String passwordInvalid = "Password must not be blank.";
         String roleInvalid = "Role must not be blank.";
 
-        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO(null, "lastName", "username", "password", Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(firstNameInvalid));
 
-        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO(" ", "lastName", "username", "password", Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(firstNameInvalid));
 
-        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", null, "username", "password", Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(lastNameInvalid));
 
-        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", " ", "username", "password", Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(lastNameInvalid));
         
-        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", "lastName", null, "password", Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(usernameInvalid));
 
-        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", "lastName", " ", "password", Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(usernameInvalid));
 
-        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", "lastName", "username", null, Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(passwordInvalid));
 
-        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", "lastName", "username", " ", Role.USER)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(passwordInvalid));
 
-        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", "lastName", "username", "password", null)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(roleInvalid));
 
-        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO("firstName", "lastName", "username", "password", null)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(roleInvalid));
 
-        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO(null, null, null, null, null)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest())
             .andExpect(result -> {
@@ -316,7 +317,7 @@ class LedgerControllerTests {
                     && responseBody.contains(passwordInvalid) && responseBody.contains(roleInvalid));
             });
 
-        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(put("/admin/badrequest").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new UserCreationDTO(" ", " ", " ", " ", null)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest())
             .andExpect(result -> {
@@ -338,76 +339,76 @@ class LedgerControllerTests {
         when(userService.updateUser(eq("key"), eq("patchuser"), any(UserPatchDTO.class)))
             .thenReturn(mockDTO);
 
-        mockMvc.perform(patch("/users/patchuser")).andExpect(status().isUnauthorized());
-        mockMvc.perform(patch("/users/patchuser").with(user("not_patchuser").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(patch("/users/patchuser").with(user("patchuser").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/users/patchuser").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/users/patchuser").with(user("not_patchuser").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(patch("/users/patchuser").with(user("patchuser").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isOk())
             .andExpect(jsonPath("firstName").value("Mock")).andExpect(jsonPath("lastName").value("PATCH"))
             .andExpect(jsonPath("username").value("patchuser")).andExpect(jsonPath("accounts").value(accounts))
             .andExpect(jsonPath("id").value(5L));
 
-        mockMvc.perform(patch("/users/patchuser").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/users/patchuser").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isForbidden());
 
         when(userService.updateUser(eq("key"), eq("same_key"), any(UserPatchDTO.class)))
             .thenThrow(new IdempotencyKeyAlreadyExistsException());
 
-        mockMvc.perform(patch("/users/same_key")).andExpect(status().isUnauthorized());
-        mockMvc.perform(patch("/users/same_key").with(user("not_same_key").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(patch("/users/same_key").with(user("same_key").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/users/same_key").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/users/same_key").with(user("not_same_key").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(patch("/users/same_key").with(user("same_key").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isConflict())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof IdempotencyKeyAlreadyExistsException));
 
-        mockMvc.perform(patch("/users/same_key").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/users/same_key").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isForbidden());
 
         when(userService.updateUser(eq("key"), eq("not_found"), any(UserPatchDTO.class))).thenThrow(new UserNotFoundException("not_found"));
 
-        mockMvc.perform(patch("/users/not_found")).andExpect(status().isUnauthorized());
-        mockMvc.perform(patch("/users/not_found").with(user("not_not_found").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(patch("/users/not_found").with(user("not_found").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/users/not_found").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/users/not_found").with(user("not_not_found").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(patch("/users/not_found").with(user("not_found").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isNotFound())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof UserNotFoundException));
 
-        mockMvc.perform(patch("/users/not_found").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/users/not_found").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isForbidden());
 
         when(userService.updateUser(eq("key"), eq("null_field"), any(UserPatchDTO.class))).thenThrow(new NullPatchFieldException());
 
-        mockMvc.perform(patch("/users/null_field")).andExpect(status().isUnauthorized());
-        mockMvc.perform(patch("/users/null_field").with(user("not_null_field").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(patch("/users/null_field").with(user("null_field").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/users/null_field").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/users/null_field").with(user("not_null_field").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(patch("/users/null_field").with(user("null_field").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isConflict())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof NullPatchFieldException));
 
-        mockMvc.perform(patch("/users/null_field").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/users/null_field").with(user("admin").roles("ADMIN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isForbidden());
     }
 
     @Test
     void testUserDeleteRequest() throws Exception {
 
-        mockMvc.perform(delete("/admin/user")).andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/admin/user").with(user("not_remove").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(delete("/admin/user").with(user("user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(delete("/admin/user").with(user("admin").roles("ADMIN"))).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/admin/user").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/admin/user").with(user("not_remove").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/admin/user").with(user("user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/admin/user").with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isNoContent());
 
         Mockito.doThrow(new UserDeletionFailureException()).when(userService).deleteUser(eq("user"));
 
-        mockMvc.perform(delete("/admin/user")).andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/admin/user").with(user("not_remove").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(delete("/admin/user").with(user("user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(delete("/admin/user").with(user("admin").roles("ADMIN"))).andExpect(status().isConflict());
+        mockMvc.perform(delete("/admin/user").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/admin/user").with(user("not_remove").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/admin/user").with(user("user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/admin/user").with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isConflict());
 
         Mockito.doThrow(new UserNotFoundException("not_found")).when(userService).deleteUser(eq("not_found"));
 
-        mockMvc.perform(delete("/admin/not_found")).andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/admin/not_found").with(user("not_not_found").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(delete("/admin/not_found").with(user("not_found").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(delete("/admin/not_found").with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/admin/not_found").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/admin/not_found").with(user("not_not_found").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/admin/not_found").with(user("not_found").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/admin/not_found").with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isNotFound());
     }
 
     @Test
@@ -484,11 +485,11 @@ class LedgerControllerTests {
         AccountCreationDTO mockBody 
             = new AccountCreationDTO("Mock Body", new BigDecimal("0"), "MOCK");
 
-        mockMvc.perform(post("/accounts/user")).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/accounts/user").with(user("not_user").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/accounts/user").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/accounts/user").with(user("not_user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isCreated())
             .andExpect(jsonPath("name").value("POST")).andExpect(jsonPath("balance").value(new BigDecimal("250.0")))
             .andExpect(jsonPath("currency").value("EUR")).andExpect(jsonPath("owner_username").value("mockuser"))
@@ -497,11 +498,11 @@ class LedgerControllerTests {
         when(accountService.createAccount(eq("key"), eq("same_key"), any(AccountCreationDTO.class)))
             .thenThrow(new IdempotencyKeyAlreadyExistsException());
 
-        mockMvc.perform(post("/accounts/same_key")).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/accounts/same_key").with(user("not_same_key").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/accounts/same_key").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/accounts/same_key").with(user("not_same_key").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isForbidden());
         
-        mockMvc.perform(post("/accounts/same_key").with(user("same_key").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/accounts/same_key").with(user("same_key").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isConflict())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof IdempotencyKeyAlreadyExistsException));
@@ -515,31 +516,31 @@ class LedgerControllerTests {
         String blankCurrency = "Please add currency.";
         String negativeDeposit = "Initial deposit cannot be negative.";
 
-        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new AccountCreationDTO(null, new BigDecimal("10.00"), "USD")))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(blankName));
 
-        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new AccountCreationDTO(" ", new BigDecimal("10.00"), "USD")))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(blankName));
 
-        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new AccountCreationDTO("Mock Body", null, "USD")))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(nullInitialDeposit));
 
-        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new AccountCreationDTO("Mock Body", new BigDecimal("-10.00"), "USD")))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(negativeDeposit));
 
-        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new AccountCreationDTO("Mock Body", new BigDecimal("10.00"), null)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(blankCurrency));
 
-        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new AccountCreationDTO("Mock Body", new BigDecimal("10.00"), " ")))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(blankCurrency));
 
-        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new AccountCreationDTO(null, null, null)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest())
             .andExpect(result -> {
@@ -560,9 +561,9 @@ class LedgerControllerTests {
 
         AccountPatchDTO mockBody = new AccountPatchDTO(JsonNullable.of("mock_body"));
 
-        mockMvc.perform(patch("/accounts/user/544")).andExpect(status().isUnauthorized());
-        mockMvc.perform(patch("/accounts/user/544").with(user("not_user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(patch("/accounts/user/544").with(user("user").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/accounts/user/544").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/accounts/user/544").with(user("not_user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(patch("/accounts/user/544").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isOk())
             .andExpect(jsonPath("name").value("PATCH")).andExpect(jsonPath("balance").value(new BigDecimal("250.0")))
             .andExpect(jsonPath("currency").value("EUR")).andExpect(jsonPath("transactions").value(mockTransactions))
@@ -573,10 +574,10 @@ class LedgerControllerTests {
         when(accountService.changeName(eq("key"), eq("user"), eq(89L), any(AccountPatchDTO.class)))
             .thenThrow(new AccountNotFoundException(89L));
 
-        mockMvc.perform(patch("/accounts/user/89")).andExpect(status().isUnauthorized());
-        mockMvc.perform(patch("/accounts/user/89").with(user("not_user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(patch("/accounts/user/89").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
-        mockMvc.perform(patch("/accounts/user/89").with(user("user").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/accounts/user/89").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/accounts/user/89").with(user("not_user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(patch("/accounts/user/89").with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(patch("/accounts/user/89").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isNotFound())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof AccountNotFoundException));
@@ -584,10 +585,10 @@ class LedgerControllerTests {
         when(accountService.changeName(eq("key"), eq("user"), eq(22L), any(AccountPatchDTO.class)))
             .thenThrow(new IdempotencyKeyAlreadyExistsException());
 
-        mockMvc.perform(patch("/accounts/user/22")).andExpect(status().isUnauthorized());
-        mockMvc.perform(patch("/accounts/user/22").with(user("not_user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(patch("/accounts/user/89").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
-        mockMvc.perform(patch("/accounts/user/22").with(user("user").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/accounts/user/22").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/accounts/user/22").with(user("not_user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(patch("/accounts/user/89").with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(patch("/accounts/user/22").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isConflict())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof IdempotencyKeyAlreadyExistsException));
@@ -595,10 +596,10 @@ class LedgerControllerTests {
         when(accountService.changeName(eq("key"), eq("user"), eq(222L), any(AccountPatchDTO.class)))
             .thenThrow(new NullPatchFieldException());
 
-        mockMvc.perform(patch("/accounts/user/222")).andExpect(status().isUnauthorized());
-        mockMvc.perform(patch("/accounts/user/222").with(user("not_user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(patch("/accounts/user/222").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
-        mockMvc.perform(patch("/accounts/user/222").with(user("user").roles("USER")).contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(patch("/accounts/user/222").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/accounts/user/222").with(user("not_user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(patch("/accounts/user/222").with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(patch("/accounts/user/222").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key")).andExpect(status().isConflict())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof NullPatchFieldException));
@@ -607,28 +608,28 @@ class LedgerControllerTests {
     @Test
     void testAccountDeleteRequest() throws Exception {
 
-        mockMvc.perform(delete("/admin/34/remove")).andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/admin/34/remove").with(user("not_user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(delete("/admin/34/remove").with(user("user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(delete("/admin/34/remove").with(user("admin").roles("ADMIN"))).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/admin/34/remove").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/admin/34/remove").with(user("not_user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/admin/34/remove").with(user("user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/admin/34/remove").with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isNoContent());
 
         Mockito.doThrow(new AccountDeletionFailureException(48L)).when(accountService)
             .deleteAccount(eq(48L));
 
-        mockMvc.perform(delete("/admin/48/remove")).andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/admin/48/remove").with(user("not_user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(delete("/admin/48/remove").with(user("user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(delete("/admin/48/remove").with(user("admin").roles("ADMIN"))).andExpect(status().isConflict())
+        mockMvc.perform(delete("/admin/48/remove").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/admin/48/remove").with(user("not_user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/admin/48/remove").with(user("user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/admin/48/remove").with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isConflict())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof AccountDeletionFailureException));
         
         Mockito.doThrow(new AccountNotFoundException(91L)).when(accountService)
             .deleteAccount(eq(91L));
 
-        mockMvc.perform(delete("/admin/91/remove")).andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/admin/91/remove").with(user("not_user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(delete("/admin/91/remove").with(user("user").roles("USER"))).andExpect(status().isForbidden());
-        mockMvc.perform(delete("/admin/91/remove").with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound())
+        mockMvc.perform(delete("/admin/91/remove").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/admin/91/remove").with(user("not_user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/admin/91/remove").with(user("user").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/admin/91/remove").with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isNotFound())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof AccountNotFoundException));
     }
@@ -745,35 +746,35 @@ class LedgerControllerTests {
         TransactionCreationDTO mockBody 
             = new TransactionCreationDTO(1111L, new BigDecimal("1.00"), "MOCK");
 
-        mockMvc.perform(post("/transactions/user/25/money-transfer")).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/transactions/user/25/money-transfer").with(user("not_user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/25/money-transfer").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/transactions/user/25/money-transfer").with(user("not_user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody))
             .header("Idempotency-Key", "key")).andExpect(status().isForbidden());
         
-        mockMvc.perform(post("/transactions/user/25/money-transfer").with(user("user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/25/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody))
             .header("Idempotency-Key", "key")).andExpect(status().isCreated())
             .andExpect(jsonPath("senderId").value(25L)).andExpect(jsonPath("receiverId").value(26L))
             .andExpect(jsonPath("amount").value(new BigDecimal("250.0"))).andExpect(jsonPath("currency").value("USD"))
             .andExpect(jsonPath("timestamp").value(timestamp.toString())).andExpect(jsonPath("id").value(88L));
 
-        mockMvc.perform(post("/transactions/user/25/money-transfer").with(user("admin").roles("ADMIN"))
+        mockMvc.perform(post("/transactions/user/25/money-transfer").with(user("admin").roles("ADMIN")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody))
             .header("Idempotency-Key", "key")).andExpect(status().isForbidden());
         
         when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(38L), any(TransactionCreationDTO.class)))
             .thenThrow(new IdempotencyKeyAlreadyExistsException());
 
-        mockMvc.perform(post("/transactions/user/38/money-transfer")).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/transactions/user/38/money-transfer").with(user("not_user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/38/money-transfer").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/transactions/user/38/money-transfer").with(user("not_user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/transactions/user/38/money-transfer").with(user("admin").roles("ADMIN"))
+        mockMvc.perform(post("/transactions/user/38/money-transfer").with(user("admin").roles("ADMIN")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/transactions/user/38/money-transfer").with(user("user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/38/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isConflict()).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof IdempotencyKeyAlreadyExistsException));
@@ -781,16 +782,16 @@ class LedgerControllerTests {
         when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(83L), any(TransactionCreationDTO.class)))
             .thenThrow(new InvalidTransferException());
 
-        mockMvc.perform(post("/transactions/user/83/money-transfer")).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/transactions/user/83/money-transfer").with(user("not_user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/83/money-transfer").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/transactions/user/83/money-transfer").with(user("not_user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/transactions/user/83/money-transfer").with(user("admin").roles("ADMIN"))
+        mockMvc.perform(post("/transactions/user/83/money-transfer").with(user("admin").roles("ADMIN")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/transactions/user/83/money-transfer").with(user("user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/83/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isConflict()).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof InvalidTransferException));
@@ -798,16 +799,16 @@ class LedgerControllerTests {
         when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(549L), any(TransactionCreationDTO.class)))
             .thenThrow(new AccountNotFoundException(549L));
 
-        mockMvc.perform(post("/transactions/user/549/money-transfer")).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/transactions/user/549/money-transfer").with(user("not_user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/549/money-transfer").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/transactions/user/549/money-transfer").with(user("not_user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/transactions/user/549/money-transfer").with(user("admin").roles("ADMIN"))
+        mockMvc.perform(post("/transactions/user/549/money-transfer").with(user("admin").roles("ADMIN")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/transactions/user/549/money-transfer").with(user("user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/549/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isNotFound()).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof AccountNotFoundException));
@@ -815,16 +816,16 @@ class LedgerControllerTests {
         when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(2L), any(TransactionCreationDTO.class)))
             .thenThrow(new EntityNotFoundException("Account " + mockBody.receiverId() + " not found."));
 
-        mockMvc.perform(post("/transactions/user/2/money-transfer")).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/transactions/user/2/money-transfer").with(user("not_user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/2/money-transfer").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/transactions/user/2/money-transfer").with(user("not_user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/transactions/user/2/money-transfer").with(user("admin").roles("ADMIN"))
+        mockMvc.perform(post("/transactions/user/2/money-transfer").with(user("admin").roles("ADMIN")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/transactions/user/2/money-transfer").with(user("user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/2/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isNotFound()).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof EntityNotFoundException));
@@ -832,16 +833,16 @@ class LedgerControllerTests {
         when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(101L), any(TransactionCreationDTO.class)))
             .thenThrow(new InsufficientFundsException());
 
-        mockMvc.perform(post("/transactions/user/101/money-transfer")).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/transactions/user/101/money-transfer").with(user("not_user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/101/money-transfer").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/transactions/user/101/money-transfer").with(user("not_user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/transactions/user/101/money-transfer").with(user("admin").roles("ADMIN"))
+        mockMvc.perform(post("/transactions/user/101/money-transfer").with(user("admin").roles("ADMIN")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/transactions/user/101/money-transfer").with(user("user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/101/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isPaymentRequired()).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof InsufficientFundsException));
@@ -849,16 +850,16 @@ class LedgerControllerTests {
         when(transactionService.moneyTransfer(eq("key"), eq("user"), eq(202L), any(TransactionCreationDTO.class)))
             .thenThrow(new InvalidUsernameException());
 
-        mockMvc.perform(post("/transactions/user/202/money-transfer")).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/transactions/user/202/money-transfer").with(user("not_user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/202/money-transfer").with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/transactions/user/202/money-transfer").with(user("not_user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/transactions/user/202/money-transfer").with(user("admin").roles("ADMIN"))
+        mockMvc.perform(post("/transactions/user/202/money-transfer").with(user("admin").roles("ADMIN")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/transactions/user/202/money-transfer").with(user("user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/202/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(mockBody)).header("Idempotency-Key", "key"))
             .andExpect(status().isForbidden()).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
             .andExpect(result -> assertTrue(result.getResolvedException() instanceof InvalidUsernameException));
@@ -872,37 +873,37 @@ class LedgerControllerTests {
         String invalidAmount = "Transfer amount must be greater than 0.";
         String blankCurrency = "Please add currency.";
 
-        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new TransactionCreationDTO(null, new BigDecimal("80.00"), "USD")))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(nullReceiverId));
 
-        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, null, "USD")))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(nullAmount));
 
-        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, new BigDecimal("-80.00"), "USD")))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(invalidAmount));
 
-        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, BigDecimal.ZERO, "USD")))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(invalidAmount));
 
-        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, new BigDecimal("80.00"), null)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(blankCurrency));
 
-        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, new BigDecimal("80.00"), " ")))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(blankCurrency));
 
-        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER"))
+        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new TransactionCreationDTO(null, null, null)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest())
