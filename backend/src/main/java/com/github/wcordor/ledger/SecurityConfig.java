@@ -19,7 +19,6 @@ public class SecurityConfig {
 		http
             .csrf(Customizer.withDefaults())
 			.authorizeHttpRequests((authorize) -> authorize
-				.requestMatchers(HttpMethod.POST, "/users").permitAll()
 				.requestMatchers("/", "/index.html").permitAll()
 				.requestMatchers("/admin/**").hasRole("ADMIN")
 				.requestMatchers("/admin").hasRole("ADMIN")
