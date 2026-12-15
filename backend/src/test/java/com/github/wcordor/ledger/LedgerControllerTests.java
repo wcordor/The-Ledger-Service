@@ -31,6 +31,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.github.wcordor.ledger.controller.AccountController;
+import com.github.wcordor.ledger.controller.TransactionController;
 import com.github.wcordor.ledger.controller.UserController;
 import com.github.wcordor.ledger.dtos.accountDTO.AccountCreationDTO;
 import com.github.wcordor.ledger.dtos.accountDTO.AccountPatchDTO;
@@ -58,7 +60,7 @@ import com.github.wcordor.ledger.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import tools.jackson.databind.ObjectMapper;
 
-@WebMvcTest(UserController.class)
+@WebMvcTest({UserController.class, AccountController.class, TransactionController.class})
 @Import(SecurityConfig.class)
 @AutoConfigureRestTestClient
 class LedgerControllerTests {

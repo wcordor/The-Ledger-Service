@@ -15,8 +15,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.github.wcordor.ledger.dtos.accountDTO.*;
-import com.github.wcordor.ledger.dtos.transactionDTO.*;
 import com.github.wcordor.ledger.dtos.userDTO.*;
 import com.github.wcordor.ledger.service.*;
 
@@ -26,15 +24,9 @@ import jakarta.validation.Valid;
 public class UserController {
 
 	private final UserService userService;
-	private final AccountService accountService;
-	private final TransactionService transactionService;
-
-    public UserController(UserService userService, AccountService accountService,
-		TransactionService transactionService) {
-
+	
+	public UserController(UserService userService) {
 		this.userService = userService;
-		this.accountService = accountService;
-		this.transactionService = transactionService;
 	}
 
     @GetMapping("/admin")
@@ -74,60 +66,5 @@ public class UserController {
 		userService.deleteUser(username);
 
 		return ResponseEntity.noContent().build();
-	}
-
-	@GetMapping("/accounts/{username}")
-	public List<String> allAccounts(@PathVariable String username) {
-
-		return accountService.getAccounts(username);
-	}  
-
-	@GetMapping("/accounts/{username}/{accountId}")
-	public AccountResponseDTO oneAccount(@PathVariable("username") String username, @PathVariable("accountId") Long accountId) {
-		return accountService.getAccount(username, accountId);
-	}
-	
-	@PostMapping("/accounts/{username}")
-	public ResponseEntity<?> newAccount(@RequestHeader("Idempotency-Key") String idempotencyKey, @PathVariable("username") String username,
-		@Valid @RequestBody AccountCreationDTO accountDTO) {
-
-		return ResponseEntity.status(HttpStatus.CREATED).body(accountService.createAccount(idempotencyKey, username, accountDTO));
-	}
-
-	@PatchMapping("/accounts/{username}/{accountId}")
-	public ResponseEntity<?> changeAccountName(@RequestHeader("Idempotency-Key") String idempotencyKey, @PathVariable("username") String username,
-		@PathVariable("accountId") Long accountId, @RequestBody AccountPatchDTO patchDTO) {
-
-		return ResponseEntity.ok(accountService.changeName(idempotencyKey, username, accountId, patchDTO));
-	}
-
-	@DeleteMapping("/admin/{accountId}/remove")
-	public ResponseEntity<?> deleteAccount(@PathVariable("accountId") Long accountId) {
-		accountService.deleteAccount(accountId);
-
-		return ResponseEntity.noContent().build();
-	}
-
-	@PostMapping("/transactions/{username}/{accountId}/money-transfer")
-	public ResponseEntity<?> newTransaction(@RequestHeader("Idempotency-Key") String idempotencyKey,
-		@PathVariable("username") String username, @PathVariable("accountId") Long accountId, @Valid @RequestBody TransactionCreationDTO transactionDTO) {
-
-		return ResponseEntity.status(HttpStatus.CREATED).body(
-			transactionService.moneyTransfer(idempotencyKey, username, accountId, transactionDTO)
-		);
-	}
-
-	@GetMapping("/transactions/{username}/{accountId}")
-	public List<String> allTransactions(@PathVariable("username") String username,
-		@PathVariable("accountId") Long accountId) {
-
-		return transactionService.getTransactions(username, accountId);
-	}
-
-	@GetMapping("/transactions/{username}/{accountId}/{transactionId}")
-    public TransactionResponseDTO oneTransaction(@PathVariable("username") String username,
-		@PathVariable("accountId") Long accountId, @PathVariable("transactionId") Long transactionId) {
-
-		return transactionService.getTransaction(username, accountId, transactionId);
 	}
 }
