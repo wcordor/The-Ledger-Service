@@ -10,10 +10,11 @@ import org.springframework.transaction.annotation.Transactional;
 import com.github.wcordor.ledger.dtos.accountDTO.*;
 import com.github.wcordor.ledger.entity.Account;
 import com.github.wcordor.ledger.entity.IdempotencyKey;
+import com.github.wcordor.ledger.entity.LedgerUser;
 import com.github.wcordor.ledger.exception.AccountDeletionFailureException;
 import com.github.wcordor.ledger.exception.AccountNotFoundException;
 import com.github.wcordor.ledger.exception.IdempotencyKeyAlreadyExistsException;
-import com.github.wcordor.ledger.exception.InvalidUserIdException;
+import com.github.wcordor.ledger.exception.InvalidUsernameException;
 import com.github.wcordor.ledger.exception.NullPatchFieldException;
 import com.github.wcordor.ledger.exception.UserNotFoundException;
 import com.github.wcordor.ledger.mapper.AccountMapper;
@@ -29,18 +30,16 @@ public class AccountService {
     private final UserRepository userRepository;
     private final IdempotencyKeyRepository idempotencyKeyRepository;
     private final AccountMapper accountMapper;
-    private final UserService userService;
 
     public AccountService(AccountRepository accountRepository, UserRepository userRepository,
-        IdempotencyKeyRepository idempotencyKeyRepository, AccountMapper accountMapper, UserService userService) {
+        IdempotencyKeyRepository idempotencyKeyRepository, AccountMapper accountMapper) {
         this.accountRepository = accountRepository;
         this.userRepository = userRepository;
         this.idempotencyKeyRepository = idempotencyKeyRepository;
         this.accountMapper = accountMapper;
-        this.userService = userService;
     }
 
-    public AccountResponseDTO createAccount(String idempotencyKey, Long userId, AccountCreationDTO accountDTO) {
+    public AccountResponseDTO createAccount(String idempotencyKey, String username, AccountCreationDTO accountDTO) {
         IdempotencyKey savedKey = idempotencyKeyRepository.findByKey(idempotencyKey).orElse(null);
 
         if (savedKey != null) {
@@ -51,13 +50,7 @@ public class AccountService {
             }
         }
 
-        userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
-
-        if (!accountDTO.userId().equals(userId)) {
-            throw new InvalidUserIdException();
-        }
-
-        Account account = accountRepository.save(accountMapper.toAccount(accountDTO));
+        Account account = accountRepository.save(accountMapper.toAccount(username, accountDTO));
 
         IdempotencyKey newKey = new IdempotencyKey(idempotencyKey, LocalDateTime.now().plusHours(24));
         idempotencyKeyRepository.save(newKey);
@@ -66,22 +59,30 @@ public class AccountService {
     }
     
     @SuppressWarnings("null")
-    public List<String> getAccounts(Long userId) {
+    public List<String> getAccounts(String username) {
 
-        userService.getUser(userId);
+        LedgerUser user = userRepository.findByUsername(username).orElseThrow(() -> new UserNotFoundException(username));
+        Long id = user.getId();
 
-        return accountRepository.findByUser_Id(userId).stream().map(Account::getInfo).toList();
+        return accountRepository.findByUser_Id(id).stream().map(Account::getInfo).toList();
     }
 
-    public AccountResponseDTO getAccount(Long accountId, Long userId) {
-        Account account = accountRepository.findByIdAndUser_Id(accountId, userId)
-            .orElseThrow(() -> new AccountNotFoundException(accountId, userId));
+    public AccountResponseDTO getAccount(String username, Long accountId) {
+        Account account = accountRepository.findById(accountId)
+            .orElseThrow(() -> new AccountNotFoundException(accountId));
+
+        Long userId = account.getUserId();
+        LedgerUser user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+        
+        if (!username.equals(user.getUsername())) {
+            throw new InvalidUsernameException();
+        }
 
         return accountMapper.toDTO(account);
     }
 
     @Transactional
-    public AccountResponseDTO changeName(String idempotencyKey, Long accountId, Long userId, AccountPatchDTO accountDTO) {
+    public AccountResponseDTO changeName(String idempotencyKey, String username, Long accountId, AccountPatchDTO accountDTO) {
         IdempotencyKey savedKey = idempotencyKeyRepository.findByKey(idempotencyKey).orElse(null);
 
         if (savedKey != null) {
@@ -92,8 +93,15 @@ public class AccountService {
             }
         }
 
-        Account account = accountRepository.findWithLockingByIdAndUser_Id(accountId, userId)
-            .orElseThrow(() -> new AccountNotFoundException(accountId, userId));
+        Account account = accountRepository.findWithLockingById(accountId)
+            .orElseThrow(() -> new AccountNotFoundException(accountId));
+
+        Long userId = account.getUserId();
+        LedgerUser user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+        
+        if (!username.equals(user.getUsername())) {
+            throw new InvalidUsernameException();
+        }
 
         if (accountDTO.getName().isPresent()) {
             account.setName(accountDTO.getName().get());
@@ -108,17 +116,16 @@ public class AccountService {
         
         return accountMapper.toDTO(account);        
     }
-
-    public void deleteAccount(Long accountId, Long userId) {
-        Account account = accountRepository.findByIdAndUser_Id(accountId, userId)
-            .orElseThrow(() -> new AccountNotFoundException(accountId, userId));
+    
+    public void deleteAccount(Long accountId) {
+        Account account = accountRepository.findById(accountId)
+            .orElseThrow(() -> new AccountNotFoundException(accountId));
             
-        if (account.getUserId() == userId && account.getBalance().compareTo(new BigDecimal("0.00")) == 0) {
-            accountRepository.deleteById(accountId);
+        if (account.getBalance().compareTo(new BigDecimal("0.00")) != 0) {
+            throw new AccountDeletionFailureException(accountId);
         }
-        else {
-            throw new AccountDeletionFailureException(accountId, userId);
-        }
+
+        accountRepository.deleteById(accountId);
     }
 
 }

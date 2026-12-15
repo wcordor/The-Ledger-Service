@@ -1,6 +1,6 @@
 # The Ledger Service
 
-A production-grade, thread-safe financial transaction ledger built with Spring Boot that handles concurrent money transfers, maintains account consistency, and ensures idempotent operations across distributed systems.
+A thread-safe financial transaction ledger built with Spring Boot that handles concurrent money transfers, maintains account consistency, and ensures idempotent operations across distributed systems.
 
 ## What This Does
 
@@ -12,7 +12,7 @@ The Ledger Service provides a robust, scalable backend for multi-user financial 
 - **Strict Data Consistency**: ACID transactions with automatic rollback on insufficient funds
 - **Audit Trail**: Complete transaction history with sender/receiver tracking
 - **Resilient**: Built-in retry logic with exponential backoff for transient failures
-- **Production-Ready**: Docker containerized, Spring security-enabled, comprehensive validation
+- **Containerized**: Docker support, Spring Security, and comprehensive validation
 
 ---
 
@@ -23,7 +23,7 @@ The Ledger Service provides a robust, scalable backend for multi-user financial 
 ```
 HTTP Request (REST API)
     ↓
-UserController (Route & Validate DTO)
+Controllers (Route & Validate DTO)
     ↓
 Service Layer (Business Logic & Persistence Decisions)
     ├─ Idempotency Key Check (Prevent Duplicate Requests)
@@ -152,59 +152,48 @@ docker run --rm \
 
 ## 📡 API Overview
 
+### Authentication, Authorization, and CSRF
+
+The API supports HTTP Basic authentication and Spring Security form login. All API routes require authentication except `GET /` and `GET /index.html`.
+
+- Routes under `/admin` require the `ADMIN` role.
+- User detail and account reads allow the owner or an admin; listing all users requires the `ADMIN` role.
+- User and account changes are limited to the owner unless the route is under `/admin`.
+- Money transfers are limited to the account owner. Transaction reads allow the owner or an admin.
+- CSRF protection is enabled. State-changing requests (`POST`, `PUT`, `PATCH`, and `DELETE`) must include a valid CSRF token associated with the current session, normally in the `X-CSRF-TOKEN` header. Authentication alone does not satisfy this requirement.
+
+The backend does not currently expose an API endpoint for obtaining a CSRF token. Browser-client token handling is planned with the frontend integration.
+
 ### User Management
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
-| `/users` | GET | List all users |
-| `/users` | POST | Create user (requires `Idempotency-Key`) |
-| `/users/{id}` | GET | Get user details |
-| `/users/{id}` | PUT | Replace user |
-| `/users/{id}` | PATCH | Partial update (requires `Idempotency-Key`) |
-| `/users/{id}/remove` | DELETE | Remove user |
+| `/admin` | GET | List all users (admin) |
+| `/admin` | POST | Create a user (admin; requires `Idempotency-Key`) |
+| `/users/{username}` | GET | Get user details (owner or admin) |
+| `/admin/{username}` | PUT | Replace a user (admin) |
+| `/users/{username}` | PATCH | Partially update the authenticated user (requires `Idempotency-Key`) |
+| `/admin/{username}` | DELETE | Delete a user (admin) |
 
 ### Account Management
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
-| `/users/{id}/accounts` | GET | List user accounts |
-| `/users/{id}/accounts` | POST | Create account (requires `Idempotency-Key`) |
-| `/users/{id}/accounts/{accountId}` | GET | Get account details |
-| `/users/{id}/accounts/{accountId}` | PATCH | Update account name (requires `Idempotency-Key`) |
-| `/users/{id}/accounts/{accountId}/remove` | DELETE | Remove empty account |
+| `/accounts/{username}` | GET | List accounts (owner or admin) |
+| `/accounts/{username}` | POST | Create an account for the authenticated user (requires `Idempotency-Key`) |
+| `/accounts/{username}/{accountId}` | GET | Get account details (owner or admin) |
+| `/accounts/{username}/{accountId}` | PATCH | Update account name (owner; requires `Idempotency-Key`) |
+| `/admin/{accountId}/remove` | DELETE | Delete an account (admin) |
 
 ### Transaction Management
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
-| `/users/{id}/accounts/{accountId}/money-transfer` | POST | Transfer money between accounts (requires `Idempotency-Key`, pessimistically locked) |
-| `/users/{id}/accounts/{accountId}/transactions` | GET | List account transactions |
-| `/users/{id}/accounts/{accountId}/transactions/{transactionId}` | GET | Get transaction details |
+| `/transactions/{username}/{accountId}/money-transfer` | POST | Transfer money from the specified account (owner; requires `Idempotency-Key`) |
+| `/transactions/{username}/{accountId}` | GET | List account transactions (owner or admin) |
+| `/transactions/{username}/{accountId}/{transactionId}` | GET | Get transaction details (owner or admin) |
 
-### Example: Create User
-
-```bash
-curl -X POST http://localhost:8080/users \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: unique-key-123" \
-  -d '{
-    "firstName": "John",
-    "lastName": "Doe"
-  }'
-```
-
-### Example: Transfer Money
-
-```bash
-curl -X POST http://localhost:8080/users/1/accounts/10/money-transfer \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: transfer-key-456" \
-  -d '{
-    "receiverId": 20,
-    "amount": 100.00,
-    "currency": "USD"
-  }'
-```
+All state-changing requests also require a CSRF token as described above.
 
 ---
 
@@ -231,7 +220,10 @@ backend/
 ├── src/
 │   ├── main/java/com/github/wcordor/ledger/
 │   │   ├── LedgerApplication.java          # Spring Boot entry point
-│   │   ├── controller/                     # REST endpoints
+│   │   ├── controller/
+│   │   │   ├── UserController.java         # User endpoints
+│   │   │   ├── AccountController.java      # Account endpoints
+│   │   │   └── TransactionController.java  # Transaction endpoints
 │   │   ├── service/                        # Business logic
 │   │   ├── repository/                     # Data access (JPA)
 │   │   ├── entity/                         # Domain models
@@ -292,6 +284,6 @@ See [LICENSE](./LICENSE) for details.
 
 ## Development
 
-Built with Spring Boot 3.x, Java 21, and tested for production reliability.
+Built with Spring Boot 4.x and Java 21.
 
 For issues, questions, or contributions, see the [BUG_LOG.md](./BUG_LOG.md) for known issues and workarounds.

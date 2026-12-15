@@ -34,44 +34,59 @@ public class Demo {
 
 		return (args) -> {
 
-			UserResponseDTO userDTO1 = requestFactory.createDemoUser("John", "Smith");
-			Long user1_id = userDTO1.id();
+			UserResponseDTO userDTO1 = requestFactory.createDemoUser("John", "Smith", "jsmith",
+				"1", Role.USER);
 
-			AccountResponseDTO accountDTO1 = requestFactory.createDemoAccount(user1_id,
+			Long user1_id = userDTO1.id();
+			String username = userDTO1.username();
+
+			AccountResponseDTO accountDTO1 = requestFactory.createDemoAccount(username,
 				"Savings", new BigDecimal("5000.00"), "GBP");
 
-			AccountResponseDTO accountDTO2 = requestFactory.createDemoAccount(user1_id,
+			AccountResponseDTO accountDTO2 = requestFactory.createDemoAccount(username,
 				"Checking", new BigDecimal("1000.00"), "GBP");
 
-			UserResponseDTO userDTO2 = requestFactory.createDemoUser("Bernard", "Jones");
-			Long user2_id = userDTO2.id();
+			UserResponseDTO userDTO2 = requestFactory.createDemoUser("Bernard", "Jones", "bjones",
+				"2", Role.USER);
 
-			AccountResponseDTO accountDTO3 = requestFactory.createDemoAccount(user2_id,
+			Long user2_id = userDTO2.id();
+			String username2 = userDTO2.username();
+
+			AccountResponseDTO accountDTO3 = requestFactory.createDemoAccount(username2,
 				"Investment", new BigDecimal("15000.00"), "USD");
 
-			AccountResponseDTO accountDTO4 = requestFactory.createDemoAccount(user2_id, 
+			AccountResponseDTO accountDTO4 = requestFactory.createDemoAccount(username2, 
 				"Savings", new BigDecimal("7000.00"), "USD");
 
-			AccountResponseDTO accountDTO5 = requestFactory.createDemoAccount(user2_id,
+			AccountResponseDTO accountDTO5 = requestFactory.createDemoAccount(username2,
 				"Checking", new BigDecimal("3000.00"), "USD");
 
-			UserResponseDTO userDTO3 = requestFactory.createDemoUser("Deborah", "Adams");
-			Long user3_id = userDTO3.id();
+			UserResponseDTO userDTO3 = requestFactory.createDemoUser("Deborah", "Adams", "dadams",
+				"3", Role.USER);
 
-			AccountResponseDTO accountDTO6 = requestFactory.createDemoAccount(user3_id,
+			Long user3_id = userDTO3.id();
+			String username3 = userDTO3.username();
+
+			AccountResponseDTO accountDTO6 = requestFactory.createDemoAccount(username3,
 				"Savings", new BigDecimal("3000.00"), "USD");
 
-			AccountResponseDTO accountDTO7 = requestFactory.createDemoAccount(user3_id,
+			AccountResponseDTO accountDTO7 = requestFactory.createDemoAccount(username3,
 				"Checking", new BigDecimal("1000.00"), "USD");
 
-			UserResponseDTO userDTO4 = requestFactory.createDemoUser("Mary", "Johnson");
-			Long user4_id = userDTO4.id();
+			UserResponseDTO userDTO4 = requestFactory.createDemoUser("Mary", "Johnson", "mjohnson",
+				"4", Role.USER);
 
-			AccountResponseDTO accountDTO8 = requestFactory.createDemoAccount(user4_id,
+			Long user4_id = userDTO4.id();
+			String username4 = userDTO4.username();
+
+			AccountResponseDTO accountDTO8 = requestFactory.createDemoAccount(username4,
 				"Savings", new BigDecimal("5500.00"), "USD");
 
-			AccountResponseDTO accountDTO9 = requestFactory.createDemoAccount(user4_id,
+			AccountResponseDTO accountDTO9 = requestFactory.createDemoAccount(username4,
 				"Checking", new BigDecimal("1500.00"), "USD");
+
+			UserResponseDTO admin = requestFactory.createDemoUser("Admin", "User", "admin",
+				"99", Role.ADMIN);
 
 			logger.info("");
 			logger.info("List of Preloaded Users:");
@@ -105,8 +120,8 @@ public class Demo {
 			Long account5_id = accountDTO5.id();
 			Long account7_id = accountDTO7.id();
 
-			accountDTO5 = accountService.getAccount(account5_id, user2_id);
-			accountDTO7 = accountService.getAccount(account7_id, user3_id);
+			accountDTO5 = accountService.getAccount(username2, account5_id);
+			accountDTO7 = accountService.getAccount(username3, account7_id);
 			BigDecimal account5_bal = accountDTO5.balance();
 			BigDecimal account7_bal = accountDTO7.balance();
 			String account5_currency = accountDTO5.currency();
@@ -117,11 +132,11 @@ public class Demo {
 			logger.info(String.format("Balances before transfer: Account %d - %,.2f %s, Account %d - %,.2f %s",
 				account5_id, account5_bal, account5_currency, account7_id, account7_bal, account7_currency));
 
-			TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(user2_id,
+			TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(username2,
 				account5_id, account7_id, new BigDecimal("500.00"), "USD");
 
-			accountDTO5 = accountService.getAccount(account5_id, user2_id);
-			accountDTO7 = accountService.getAccount(account7_id, user3_id);
+			accountDTO5 = accountService.getAccount(username2, account5_id);
+			accountDTO7 = accountService.getAccount(username3, account7_id);
 			account5_bal = accountDTO5.balance();
 			account7_bal = accountDTO7.balance();
 
@@ -144,7 +159,7 @@ public class Demo {
 				logger.info(String.format("Balances before transfer: Account %d - %,.2f %s, Account %d - %,.2f %s",
 					account7_id, account7_bal, account7_currency, account5_id, account5_bal, account5_currency));
 
-				requestFactory.demoMoneyTransfer(user3_id, account7_id, account5_id, new BigDecimal("2000.00"), "USD");
+				requestFactory.demoMoneyTransfer(username3, account7_id, account5_id, new BigDecimal("2000.00"), "USD");
 
 				logger.info("");
 			} catch (InsufficientFundsException e) {
@@ -153,8 +168,8 @@ public class Demo {
 				logger.info("");
 			}
 
-			accountDTO5 = accountService.getAccount(account5_id, user2_id);
-			accountDTO7 = accountService.getAccount(account7_id, user3_id);
+			accountDTO5 = accountService.getAccount(username2, account5_id);
+			accountDTO7 = accountService.getAccount(username3, account7_id);
 			BigDecimal account5_bal_rolledBack = accountDTO5.balance();
 			BigDecimal account7_bal_rolledBack = accountDTO7.balance();
 
@@ -170,7 +185,7 @@ public class Demo {
 			}
 
 			Long account9_id = accountDTO9.id();
-			accountDTO9 = accountService.getAccount(account9_id, user4_id);
+			accountDTO9 = accountService.getAccount(username4, account9_id);
 			BigDecimal account9_bal = accountDTO9.balance();
 			String account9_currency = accountDTO9.currency();
 			
@@ -189,7 +204,7 @@ public class Demo {
 			for (int i = 0; i < 20; i++) {
 				CompletableFuture<Void> future1 = CompletableFuture.runAsync(() -> {
 					try {
-						requestFactory.demoMoneyTransfer(user2_id, account5_id, account9_id, new BigDecimal("50.00"), "USD");
+						requestFactory.demoMoneyTransfer(username2, account5_id, account9_id, new BigDecimal("50.00"), "USD");
 					} catch (InsufficientFundsException e) {
 						logger.info("");
 						logger.error("ERROR: " + e.getMessage());
@@ -200,7 +215,7 @@ public class Demo {
 
 				CompletableFuture<Void> future2 = CompletableFuture.runAsync(() -> {
 					try {
-						requestFactory.demoMoneyTransfer(user3_id, account7_id, account9_id, new BigDecimal("25.00"), "USD");
+						requestFactory.demoMoneyTransfer(username3, account7_id, account9_id, new BigDecimal("25.00"), "USD");
 					} catch (InsufficientFundsException e) {
 						logger.info("");
 						logger.error("ERROR: " + e.getMessage());
@@ -214,9 +229,9 @@ public class Demo {
 			CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
 			accountRepository.flush();
 
-			accountDTO5 = accountService.getAccount(account5_id, user2_id);
-			accountDTO7 = accountService.getAccount(account7_id, user3_id);
-			accountDTO9 = accountService.getAccount(account9_id, user4_id);
+			accountDTO5 = accountService.getAccount(username2, account5_id);
+			accountDTO7 = accountService.getAccount(username3, account7_id);
+			accountDTO9 = accountService.getAccount(username4, account9_id);
 
 			account9_bal = accountDTO9.balance();
 			account5_bal = accountDTO5.balance();

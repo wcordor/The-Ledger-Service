@@ -20,13 +20,14 @@ import org.junit.jupiter.api.Test;
 import org.openapitools.jackson.nullable.JsonNullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import com.github.wcordor.ledger.dtos.accountDTO.*;
 import com.github.wcordor.ledger.dtos.transactionDTO.*;
 import com.github.wcordor.ledger.dtos.userDTO.*;
 import com.github.wcordor.ledger.entity.Account;
 import com.github.wcordor.ledger.entity.Transaction;
-import com.github.wcordor.ledger.entity.User;
+import com.github.wcordor.ledger.entity.LedgerUser;
 import com.github.wcordor.ledger.exception.*;
 import com.github.wcordor.ledger.mapper.AccountMapper;
 import com.github.wcordor.ledger.mapper.TransactionMapper;
@@ -66,16 +67,19 @@ class LedgerApplicationTests {
 	private UserService userService;
 
     @Autowired
-    DemoRequestFactory requestFactory;
+    private DemoRequestFactory requestFactory;
 
 	@Autowired
-	AccountMapper accountMapper;
+	private AccountMapper accountMapper;
 
 	@Autowired
-	UserMapper userMapper;
+	private UserMapper userMapper;
 
 	@Autowired
-	TransactionMapper transactionMapper;
+	private TransactionMapper transactionMapper;
+
+	@Autowired
+	private BCryptPasswordEncoder passwordEncoder;
 
     private AccountResponseDTO accountDTO;
     private Account account;
@@ -85,11 +89,13 @@ class LedgerApplicationTests {
     private Long account2_id;
 
     private UserResponseDTO userDTO;
-    private User user;
+    private LedgerUser user;
     private Long user_id;
+	private String username;
     private UserResponseDTO userDTO2;
-    private User user2;
+    private LedgerUser user2;
     private Long user2_id;
+	private String username2;
 
 	@BeforeEach
 	void setUp() {
@@ -99,28 +105,28 @@ class LedgerApplicationTests {
 		transactionRepository.deleteAll();
 		idempotencyKeyRepository.deleteAll();
 
-        userDTO = requestFactory.createDemoUser("Account", "Owner I");
+        userDTO = requestFactory.createDemoUser("Account", "Owner I", "owner1", "password", Role.USER);
         user_id = userDTO.id();
+		username = userDTO.username();
 
-        accountDTO = requestFactory.createDemoAccount(user_id, "Account I",
-            new BigDecimal("1000.00"), "USD");
-
+        accountDTO = requestFactory.createDemoAccount(username, "Account I", new BigDecimal("1000.00"), "USD");
         account_id = accountDTO.id();
 
-        userDTO = userService.getUser(user_id);
+        userDTO = userService.getUser(username);
        
-        userDTO2 = requestFactory.createDemoUser("Account", "Owner II");
+        userDTO2 = requestFactory.createDemoUser("Account", "Owner II", "owner2", "password2", Role.ADMIN);
         user2_id = userDTO2.id();
+		username2 = userDTO2.username();
 
-        accountDTO2 = requestFactory.createDemoAccount(user2_id, "Account II", new BigDecimal("200.00"), "USD");
+        accountDTO2 = requestFactory.createDemoAccount(username2, "Account II", new BigDecimal("200.00"), "USD");
         account2_id = accountDTO2.id();
 
-        userDTO2 = userService.getUser(user2_id);
+        userDTO2 = userService.getUser(username);
 
         account = requestFactory.getDemoAccount(account_id, user_id);
         account2 = requestFactory.getDemoAccount(account2_id, user2_id);
-        user = requestFactory.getDemoUser(user_id);
-        user2 = requestFactory.getDemoUser(user2_id);
+        user = requestFactory.getDemoUser(username);
+        user2 = requestFactory.getDemoUser(username2);
 
 	}
 
@@ -157,7 +163,7 @@ class LedgerApplicationTests {
 		assertEquals("Account I", accountDTO.name());
 		assertEquals(new BigDecimal("1000.00"), accountDTO.balance());
 		assertEquals("USD", accountDTO.currency());
-		assertEquals("Account Owner I", accountDTO.userName());
+		assertEquals("owner1", accountDTO.owner_username());
 		assertTrue(accountDTO.transactions().isEmpty());
 
 	}
@@ -180,73 +186,69 @@ class LedgerApplicationTests {
 		List<Account> userAccounts = accountRepository.findByUser_Id(user_id);
 		assertEquals(1, userAccounts.size());
 		assertTrue(userAccounts.contains(account));
-
-		Account actual = accountRepository.findByIdAndUser_Id(account_id, user_id)
-			.orElseThrow(() -> new AccountNotFoundException(account_id, user_id));
-
-		assertEquals(account, actual);
-			
 	}
 
 	@Test
 	void testAccountServiceFunctions() {
 
-		AccountCreationDTO creationDTO = new AccountCreationDTO("Account III", new BigDecimal("300.00"),
-			"USD", user_id);
+		AccountCreationDTO creationDTO = new AccountCreationDTO("Account III", new BigDecimal("300.00"), "USD");
 			
-		AccountResponseDTO accountDTO3 = accountService.createAccount("Key-Test", user_id, creationDTO);
+		AccountResponseDTO accountDTO3 = accountService.createAccount("Key-Test", username, creationDTO);
 
 		Long account3_id = accountDTO3.id();
 		Account account3 = requestFactory.getDemoAccount(account3_id, user_id);
+		assertEquals(user_id, account3.getUserId());
 
-		List<String> accountList = accountService.getAccounts(user_id);
+		List<String> accountList = accountService.getAccounts(username);
 		assertEquals(2, accountList.size());
 		assertTrue(accountList.contains(account.getInfo()) && accountList.contains(account3.getInfo()));
 
-		AccountResponseDTO getAccount = accountService.getAccount(account3_id, user_id);
+		AccountResponseDTO getAccount = accountService.getAccount(username, account3_id);
 		assertEquals(accountDTO3, getAccount);
 
 		AccountPatchDTO patchDTO = new AccountPatchDTO(JsonNullable.of("Savings"));
-		accountDTO3 = accountService.changeName(UUID.randomUUID().toString(),
-			account3_id, user_id, patchDTO);
+		accountDTO3 = accountService.changeName(UUID.randomUUID().toString(), username, account3_id, patchDTO);
 
 		assertEquals("Savings", accountDTO3.name());
 
 		AccountPatchDTO nullPatch = new AccountPatchDTO(JsonNullable.of(null));
 		assertThrows(NullPatchFieldException.class, () -> {
-			accountService.changeName(UUID.randomUUID().toString(), account3_id, user_id, nullPatch);
+			accountService.changeName(UUID.randomUUID().toString(), username, account3_id, nullPatch);
 		});
 
 		AccountPatchDTO blankPatch = new AccountPatchDTO(JsonNullable.of(" "));
 		assertThrows(NullPatchFieldException.class, () -> {
-			accountService.changeName(UUID.randomUUID().toString(), account3_id, user_id, blankPatch);
+			accountService.changeName(UUID.randomUUID().toString(), username, account3_id, blankPatch);
 		});
 
 		assertThrows(AccountDeletionFailureException.class, () -> {
-			accountService.deleteAccount(account3_id, user_id);
+			accountService.deleteAccount(account3_id);
 		});
 
 		TransactionCreationDTO transferDTO = new TransactionCreationDTO(account_id, new BigDecimal("300.00"), "USD");
-		transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account3_id, transferDTO);
+		transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account3_id, transferDTO);
 
-		accountService.deleteAccount(account3_id, user_id);
+		accountService.deleteAccount(account3_id);
 
-		accountList = accountService.getAccounts(user_id);	
+		accountList = accountService.getAccounts(username);	
 		account = requestFactory.getDemoAccount(account_id, user_id);
 
 		assertTrue(accountList.size() == 1 && accountList.contains(account.getInfo()));
 
 		assertThrows(AccountNotFoundException.class, () -> {
-			accountService.getAccount(account3_id, user_id);
+			accountService.getAccount(username, account3_id);
 		});
 
-		AccountCreationDTO mismatch = new AccountCreationDTO("user_id mismatch", new BigDecimal("0.00"), "USD", user_id);
-		assertThrows(InvalidUserIdException.class, () -> {
-			accountService.createAccount(UUID.randomUUID().toString(), user2_id, mismatch);
+		assertThrows(InvalidUsernameException.class, () -> {
+			accountService.getAccount(username2, account_id);
+		});
+
+		assertThrows(InvalidUsernameException.class, () -> {
+			accountService.changeName(UUID.randomUUID().toString(), username2, account_id, patchDTO);
 		});
 
 		assertThrows(UserNotFoundException.class, () -> {
-			accountService.createAccount(UUID.randomUUID().toString(), 99L, creationDTO);
+			accountService.createAccount(UUID.randomUUID().toString(), "nonexistent", creationDTO);
 		});
 	}
 
@@ -256,9 +258,15 @@ class LedgerApplicationTests {
 		assertNotNull(user_id);
 		assertEquals("Account", user.getFirstName());
 		assertEquals("Owner I", user.getLastName());
+		assertEquals("owner1", user.getUsername());
+		assertTrue(passwordEncoder.matches("password", user.getPassword()));
+		assertEquals(Role.USER, user.getRole());
 		assertNotNull(user2_id);
 		assertEquals("Account", user2.getFirstName());
 		assertEquals("Owner II", user2.getLastName());
+		assertEquals("owner2", user2.getUsername());
+		assertTrue(passwordEncoder.matches("password2", user2.getPassword()));
+		assertEquals(Role.ADMIN, user2.getRole());
 
 		assertEquals(1, user.getAccounts().size());
 		assertTrue(user.getAccounts().contains(account));
@@ -270,11 +278,20 @@ class LedgerApplicationTests {
 		user.addAccount(account2);
 		List<Account> userAccs = user.getAccounts();
 
+		user.setUsername("user1");
+		user.setPassword("pass-word");
+		user.setRole(Role.ADMIN);
+		assertEquals("user1", user.getUsername());
+
+		// check that setPassword() changes password; encoding done in service layer
+		assertEquals("pass-word", user.getPassword());
+		assertEquals(Role.ADMIN, user.getRole());
+
 		assertFalse(2 == userAccs.size() && userAccs.contains(account2));
 
-		AccountResponseDTO account3DTO = requestFactory.createDemoAccount(user_id, "Account III", new BigDecimal("5000.00"), "USD");
+		AccountResponseDTO account3DTO = requestFactory.createDemoAccount(username, "Account III", new BigDecimal("5000.00"), "USD");
 		Account account3 = requestFactory.getDemoAccount(account3DTO.id(), user_id);
-		user = requestFactory.getDemoUser(user_id);
+		user = requestFactory.getDemoUser(username);
 		userAccs = user.getAccounts();
 
 		assertTrue(2 == userAccs.size());
@@ -288,6 +305,7 @@ class LedgerApplicationTests {
 		assertEquals(user_id, userDTO.id());
 		assertEquals("Account", userDTO.firstName());
 		assertEquals("Owner I", userDTO.lastName());
+		assertEquals("owner1", userDTO.username());
 		assertTrue(userDTO.accounts().contains(account.getInfo()));
 		assertEquals(1, userDTO.accounts().size());
 
@@ -298,62 +316,115 @@ class LedgerApplicationTests {
 
 		assertEquals(1, userRepository.findByLastName("Owner I").size());
 		assertEquals(user, userRepository.findById(user_id)
-			.orElseThrow(() -> new UserNotFoundException(user_id)));
+			.orElseThrow(() -> new EntityNotFoundException("User " + user_id + " not found.")));
+			
 		assertEquals(1, userRepository.findByLastName("Owner II").size());
 		assertEquals(user2, userRepository.findById(user2_id)
-			.orElseThrow(() -> new UserNotFoundException(user2_id)));
+			.orElseThrow(() -> new EntityNotFoundException("User " + user2_id + " not found.")));
+
+		assertThrows(UserNotFoundException.class, () -> {
+			userRepository.findById(99L).orElseThrow(() -> new UserNotFoundException(99L));
+		});
 	}
 
 	@Test
 	void testUserServiceFunctions() {
 
-		UserCreationDTO creationDTO = new UserCreationDTO("Owner", "of Account I");
-		userDTO = userService.changeName(user_id, creationDTO);
+		UserCreationDTO creationDTO = new UserCreationDTO("Owner", "of Account I","replace", "newpassword", Role.USER);
+
+		userDTO = userService.replaceUser(username, creationDTO);
 		assertEquals("Owner", userDTO.firstName());
 		assertEquals("of Account I", userDTO.lastName());
+		assertEquals("replace", userDTO.username());
+
+		user = requestFactory.getDemoUser("replace");
+		assertEquals(Role.USER, user.getRole());
+		assertNotEquals("newpassword", user.getPassword());
+		assertTrue(passwordEncoder.matches("newpassword", user.getPassword()));
+
+		String usernamePUT = userDTO.username();
 		assertThrows(UserDeletionFailureException.class, () -> {
-			userService.deleteUser(user_id);
+			userService.deleteUser(usernamePUT);
 		});
 
-		UserResponseDTO delete = userService.createUser(UUID.randomUUID().toString(), creationDTO);
+		UserCreationDTO deletionDTO = new UserCreationDTO("To", "Delete", "delete", "X", Role.USER);
+		UserResponseDTO delete = userService.createUser(UUID.randomUUID().toString(), deletionDTO);
 
 		List<String> userList = userService.getAll();
 		assertEquals(3, userList.size());
 
-		userService.deleteUser(delete.id());
+		userService.deleteUser(delete.username());
 
 		assertThrows(UserNotFoundException.class, () -> {
-			userService.getUser(delete.id());
+			userService.getUser(delete.username());
 		});
 
 		userList = userService.getAll();
 		assertEquals(2, userList.size());
 
-		UserPatchDTO patchDTO = new UserPatchDTO(JsonNullable.undefined(), JsonNullable.of("PATCH"));
-		userDTO = userService.updateUser(UUID.randomUUID().toString(), user_id, patchDTO);
+		UserPatchDTO patchDTO = new UserPatchDTO(JsonNullable.undefined(), JsonNullable.of("PATCH"), JsonNullable.undefined(),
+			JsonNullable.undefined());
 
-		assertEquals("Owner", userDTO.firstName());
-		assertEquals("PATCH", userDTO.lastName());
+		userDTO = userService.updateUser(UUID.randomUUID().toString(), usernamePUT, patchDTO);
 
-		UserPatchDTO patchDTO2 = new UserPatchDTO(JsonNullable.of("User"), JsonNullable.undefined());
-		userDTO = userService.updateUser(UUID.randomUUID().toString(), user_id, patchDTO2);
+		UserPatchDTO patchDTO2 = new UserPatchDTO(JsonNullable.of("User"), JsonNullable.undefined(), JsonNullable.undefined(),
+			JsonNullable.undefined());
+
+		userDTO = userService.updateUser(UUID.randomUUID().toString(), usernamePUT, patchDTO2);
+
+		UserPatchDTO patchDTO3 = new UserPatchDTO(JsonNullable.undefined(), JsonNullable.undefined(), JsonNullable.of("patchuser"),
+			JsonNullable.undefined());
+
+		userDTO = userService.updateUser(UUID.randomUUID().toString(), usernamePUT, patchDTO3);
+
+		String usernamePATCH = userDTO.username();
+
+		UserPatchDTO patchDTO4 = new UserPatchDTO(JsonNullable.undefined(), JsonNullable.undefined(), JsonNullable.undefined(),
+			JsonNullable.of("passwordchange"));
+
+		userDTO = userService.updateUser(UUID.randomUUID().toString(), usernamePATCH, patchDTO4);
+		user = requestFactory.getDemoUser(usernamePATCH);
 
 		assertEquals("User", userDTO.firstName());
 		assertEquals("PATCH", userDTO.lastName());
+		assertEquals("patchuser", userDTO.username());
+		assertNotEquals("passwordchange", user.getPassword());
+		assertTrue(passwordEncoder.matches("passwordchange", user.getPassword()));
 
-		UserPatchDTO nullPatch = new UserPatchDTO(JsonNullable.of(null), JsonNullable.undefined());
+		UserPatchDTO nullPatch = new UserPatchDTO(JsonNullable.of(null), JsonNullable.undefined(), JsonNullable.undefined(),
+			JsonNullable.undefined());
+
 		assertThrows(NullPatchFieldException.class, () -> {
-			userService.updateUser(UUID.randomUUID().toString(), user_id, nullPatch);
+			userService.updateUser(UUID.randomUUID().toString(), usernamePATCH, nullPatch);
 		});
 
-		UserPatchDTO nullPatch2 = new UserPatchDTO(JsonNullable.of(" "), JsonNullable.undefined());
+		UserPatchDTO nullPatch2 = new UserPatchDTO(JsonNullable.of(" "), JsonNullable.undefined(), JsonNullable.undefined(),
+			JsonNullable.undefined());
+
 		assertThrows(NullPatchFieldException.class, () -> {
-			userService.updateUser(UUID.randomUUID().toString(), user_id, nullPatch2);
+			userService.updateUser(UUID.randomUUID().toString(), usernamePATCH, nullPatch2);
 		});
 
-		UserPatchDTO nullPatch3 = new UserPatchDTO(JsonNullable.undefined(), JsonNullable.of(" "));
+		UserPatchDTO nullPatch3 = new UserPatchDTO(JsonNullable.undefined(), JsonNullable.of(" "), JsonNullable.undefined(),
+			JsonNullable.undefined());
+
 		assertThrows(NullPatchFieldException.class, () -> {
-			userService.updateUser(UUID.randomUUID().toString(), user_id, nullPatch3);
+			userService.updateUser(UUID.randomUUID().toString(), usernamePATCH, nullPatch3);
+		});
+
+		UserCreationDTO sameUsername = new UserCreationDTO("Same", "Username", usernamePATCH, "X", Role.USER);
+		assertThrows(UsernameAlreadyExistsException.class, () -> {
+			userService.createUser(UUID.randomUUID().toString(), sameUsername);
+		});
+
+		UserPatchDTO usernameInvalid = new UserPatchDTO(JsonNullable.undefined(), JsonNullable.undefined(), JsonNullable.of(usernamePATCH),
+			JsonNullable.undefined());
+		assertThrows(UsernameAlreadyExistsException.class, () -> {
+			userService.updateUser(UUID.randomUUID().toString(), usernamePATCH, usernameInvalid);
+		});
+
+		assertThrows(UsernameAlreadyExistsException.class, () -> {
+			userService.replaceUser(usernamePATCH, sameUsername);
 		});
 
 	}
@@ -363,27 +434,27 @@ class LedgerApplicationTests {
 
 		// acc balance: $1,000, acc2 balance: $200
 		TransactionCreationDTO creationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("400.00"), "USD");
-		TransactionResponseDTO transactionDTO = transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, creationDTO);
+		TransactionResponseDTO transactionDTO = transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, creationDTO);
 
-		accountDTO = accountService.getAccount(account_id, user_id);
-		accountDTO2 = accountService.getAccount(account2_id, user2_id);
+		accountDTO = accountService.getAccount(username, account_id);
+		accountDTO2 = accountService.getAccount(username2, account2_id);
 
 		assertEquals(new BigDecimal("600.00"), accountDTO2.balance());
 		assertEquals(new BigDecimal("600.00"), accountDTO.balance());
 		
 		TransactionCreationDTO insufficient = new TransactionCreationDTO(account2_id, new BigDecimal("4000.00"), "USD");
 		assertThrows(InsufficientFundsException.class, () -> {
-			transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, insufficient);
+			transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, insufficient);
 		});
 
 		try {
-			transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, insufficient);
+			transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, insufficient);
 		} catch (InsufficientFundsException e) {
 			logger.error("ERROR: " + e.getMessage());
 		}
 
-        accountDTO = accountService.getAccount(account_id, user_id);
-		accountDTO2 = accountService.getAccount(account2_id, user2_id);
+        accountDTO = accountService.getAccount(username, account_id);
+		accountDTO2 = accountService.getAccount(username2, account2_id);
 
 		assertEquals(new BigDecimal("600.00"), accountDTO2.balance());
 		assertEquals(new BigDecimal("600.00"), accountDTO.balance());
@@ -402,20 +473,20 @@ class LedgerApplicationTests {
 
 		TransactionCreationDTO sameId = new TransactionCreationDTO(account_id, new BigDecimal("80.00"), "USD");
 		assertThrows(InvalidTransferException.class, () -> {
-			transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, sameId);
+			transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, sameId);
 		});
 
 		assertThrows(AccountNotFoundException.class, () -> {
-			transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, 99L, creationDTO);
+			transactionService.moneyTransfer(UUID.randomUUID().toString(), username, 99L, creationDTO);
 		});
 
-		assertThrows(AccountNotFoundException.class, () -> {
-			transactionService.moneyTransfer(UUID.randomUUID().toString(), 99L, account_id, creationDTO);
+		assertThrows(InvalidUsernameException.class, () -> {
+			transactionService.moneyTransfer(UUID.randomUUID().toString(), username2, account_id, creationDTO);
 		});
 
 		TransactionCreationDTO nonexistent = new TransactionCreationDTO(99L, new BigDecimal("80.00"), "USD");
 		assertThrows(EntityNotFoundException.class, () -> {
-			transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, nonexistent);
+			transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, nonexistent);
 		});
 	
 	}
@@ -423,7 +494,7 @@ class LedgerApplicationTests {
 	@Test
 	void testTransactionFunctions() {
 
-		TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(user_id, account_id, account2_id,
+		TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(username, account_id, account2_id,
 			new BigDecimal("400.00"), "USD");
 		
 		Transaction transaction = requestFactory.getDemoTransaction(transactionDTO.id(), account_id, user_id);
@@ -443,7 +514,7 @@ class LedgerApplicationTests {
 	@Test
 	void checkTransactionDTOFields() {
 
-		TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(user_id, account_id, account2_id,
+		TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(username, account_id, account2_id,
 			new BigDecimal("400.00"), "USD");
 
 		assertNotNull(transactionDTO.id());
@@ -459,19 +530,19 @@ class LedgerApplicationTests {
 	void testTransactionServiceFunctions() {
 
 		TransactionCreationDTO creationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("400.00"), "USD");
-		TransactionResponseDTO transactionDTO = transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, creationDTO);
+		TransactionResponseDTO transactionDTO = transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, creationDTO);
 
-		List<String> transactions = transactionService.getTransactions(account_id, user_id);
+		List<String> transactions = transactionService.getTransactions(username, account_id);
 		assertEquals(1, transactions.size());
 
-		List<String> transactions2 = transactionService.getTransactions(account2_id, user2_id);
+		List<String> transactions2 = transactionService.getTransactions(username2, account2_id);
 		assertEquals(1, transactions2.size());
 
 		Transaction transaction = requestFactory.getDemoTransaction(transactionDTO.id(), account_id, user_id);
 		assertTrue(transactions.contains(transaction.getAmountAndCurrency()) && transactions2.contains(transaction.getAmountAndCurrency()));
 
-		TransactionResponseDTO actual = transactionService.getTransaction(transactionDTO.id(), account_id, user_id);
-		TransactionResponseDTO actual2 = transactionService.getTransaction(transactionDTO.id(), account2_id, user2_id);
+		TransactionResponseDTO actual = transactionService.getTransaction(username, account_id, transactionDTO.id());
+		TransactionResponseDTO actual2 = transactionService.getTransaction(username2, account2_id, transactionDTO.id());
 		long diffMillis = Math.abs(Duration.between(transactionDTO.timestamp(), actual.timestamp()).toMillis());
 		long diffMillis2 = Math.abs(Duration.between(transactionDTO.timestamp(), actual2.timestamp()).toMillis());
 
@@ -483,41 +554,42 @@ class LedgerApplicationTests {
 		assertTrue(diffMillis < 1 && diffMillis2 < 1);
 
 		assertThrows(TransactionNotFoundException.class, () -> {
-			transactionService.getTransaction(400L, account_id, user_id); 
-		});
-
-		AccountResponseDTO accountDTO3 = requestFactory.createDemoAccount(user2_id, "Account III", new BigDecimal("10.00"), "USD");
-		assertThrows(TransactionNotFoundException.class, () -> {
-			transactionService.getTransaction(transactionDTO.id(), accountDTO3.id(), user2_id); 
+			transactionService.getTransaction(username, account_id, 400L); 
 		});
 
 		assertThrows(TransactionNotFoundException.class, () -> {
-			transactionService.getTransaction(440L, account2_id, user2_id); 
+			transactionService.getTransaction(username2, account2_id, 440L); 
+		});
+
+		assertThrows(InvalidUsernameException.class, () -> {
+			transactionService.getTransactions(username2, account_id);
+		});
+
+		assertThrows(InvalidUsernameException.class, () -> {
+			transactionService.getTransaction("user", account_id, transactionDTO.id());
 		});
 
 		assertThrows(AccountNotFoundException.class, () -> {
-			transactionService.getTransaction(transactionDTO.id(), 99L, user_id);
+			transactionService.getTransaction(username, 99L, transactionDTO.id());
 		});
 
 		assertThrows(AccountNotFoundException.class, () -> {
-			transactionService.getTransaction(transactionDTO.id(), account_id, 99L);
+			transactionService.getTransaction("user", 99L, transactionDTO.id());
 		});
 
 		assertThrows(AccountNotFoundException.class, () -> {
-			transactionService.getTransaction(transactionDTO.id(), 99L, 99L);
+			transactionService.getTransactions("user", 99L);
 		});
 
 		assertThrows(AccountNotFoundException.class, () -> {
-			transactionService.getTransactions(99L, 99L);
+			transactionService.getTransactions(username, 99L);
 		});
 
-		assertThrows(AccountNotFoundException.class, () -> {
-			transactionService.getTransactions(account2_id, 99L);
+		AccountResponseDTO accountDTO3 = requestFactory.createDemoAccount(username2, "Account III", new BigDecimal("10.00"), "USD");
+		assertThrows(InvalidAccountIdException.class, () -> {
+			transactionService.getTransaction(username2, accountDTO3.id(), transactionDTO.id()); 
 		});
 
-		assertThrows(AccountNotFoundException.class, () -> {
-			transactionService.getTransactions(99L, user_id);
-		});
 	}
 
 	@Test
@@ -530,7 +602,7 @@ class LedgerApplicationTests {
 		for (int i = 0; i < 50; i++) {
 			CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
 				try {
-					transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, creationDTO);
+					transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, creationDTO);
 				} catch (InsufficientFundsException e) {
 					logger.error("ERROR: " + e.getMessage());
 				}
@@ -541,8 +613,8 @@ class LedgerApplicationTests {
 		CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
 		accountRepository.flush();
 
-		accountDTO = accountService.getAccount(account_id, user_id);
-		accountDTO2 = accountService.getAccount(account2_id, user2_id);
+		accountDTO = accountService.getAccount(username, account_id);
+		accountDTO2 = accountService.getAccount(username2, account2_id);
 
 		assertEquals(new BigDecimal("500.00"), accountDTO.balance());
 		assertEquals(new BigDecimal("700.00"), accountDTO2.balance());
@@ -562,7 +634,7 @@ class LedgerApplicationTests {
 		for (int i = 0; i < 50; i++) {
 			CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
 				try {
-					transactionService.moneyTransfer(UUID.randomUUID().toString(), user_id, account_id, creationDTO);
+					transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, creationDTO);
 						
 					successCount.incrementAndGet();
 				} catch (InsufficientFundsException e) {
@@ -576,8 +648,8 @@ class LedgerApplicationTests {
 		CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
 		accountRepository.flush();
 
-		accountDTO = accountService.getAccount(account_id, user_id);
-		accountDTO2 = accountService.getAccount(account2_id, user2_id);
+		accountDTO = accountService.getAccount(username, account_id);
+		accountDTO2 = accountService.getAccount(username2, account2_id);
 
 		assertEquals(new BigDecimal("10.00"), accountDTO.balance());
 		assertEquals(new BigDecimal("1190.00"), accountDTO2.balance());
@@ -596,21 +668,20 @@ class LedgerApplicationTests {
 		assertEquals(account.getTransactions().size(), accountDTO3.transactions().size());
 		assertEquals(account.getId(), accountDTO3.id());
 
-		Long id = account.getUserId();
-        User user3 = requestFactory.getDemoUser(id);
-		assertEquals(accountDTO3.userName(), user3.getName());
+		Long user3_id = account.getUserId();
+		LedgerUser user3 = userRepository.findById(user3_id).orElseThrow(() -> new EntityNotFoundException("User " + user3_id + " not found."));
+		assertEquals(accountDTO3.owner_username(), user3.getUsername());
 
-		AccountCreationDTO creationDTO = new AccountCreationDTO("New Account", new BigDecimal("10.00"), "USD", user_id);
-		Account account3 = accountMapper.toAccount(creationDTO);
+		AccountCreationDTO creationDTO = new AccountCreationDTO("New Account", new BigDecimal("10.00"), "USD");
+		Account account3 = accountMapper.toAccount(username, creationDTO);
 
 		assertEquals(creationDTO.name(), account3.getName());
 		assertEquals(creationDTO.initialDeposit(), account3.getBalance());
 		assertEquals(creationDTO.currency(), account3.getCurrency());
-		assertEquals(creationDTO.userId(), account3.getUserId());
 
-		AccountCreationDTO nonexistent = new AccountCreationDTO("Nonexistent User", new BigDecimal("0.00"), "USD", 99L);
+		AccountCreationDTO nonexistent = new AccountCreationDTO("Nonexistent User", new BigDecimal("0.00"), "USD");
 		assertThrows(UserNotFoundException.class, () -> {
-			accountMapper.toAccount(nonexistent);
+			accountMapper.toAccount("nonexistent", nonexistent);
 		});
 
 	}
@@ -625,8 +696,8 @@ class LedgerApplicationTests {
 		assertTrue(user.getAccounts().contains(account) && userDTO3.accounts().contains(account.getInfo()));
 		assertEquals(user.getId(), userDTO3.id());
 
-		UserCreationDTO creationDTO = new UserCreationDTO("New", "User");
-		User user3 = userMapper.toUser(creationDTO);
+		UserCreationDTO creationDTO = new UserCreationDTO("New", "User","owner3", "t", Role.USER);
+		LedgerUser user3 = userMapper.toUser(creationDTO);
 
 		assertEquals(creationDTO.firstName(), user3.getFirstName());
 		assertEquals(creationDTO.lastName(), user3.getLastName());
@@ -651,31 +722,33 @@ class LedgerApplicationTests {
 	
 		String idempotencyKey = UUID.randomUUID().toString();
 
-		UserCreationDTO userCreationDTO = new UserCreationDTO("Idempotent", "User");
+		UserCreationDTO userCreationDTO = new UserCreationDTO("Idempotent", "User", "owner3", "i", Role.USER);
 		userService.createUser(idempotencyKey, userCreationDTO);
 
 		assertThrows(IdempotencyKeyAlreadyExistsException.class, () -> {
 			userService.createUser(idempotencyKey, userCreationDTO);
 		});
 
-		AccountCreationDTO accountCreationDTO = new AccountCreationDTO("Idempotent Account", new BigDecimal("100.00"), "USD", user_id);
+		AccountCreationDTO accountCreationDTO = new AccountCreationDTO("Idempotent Account", new BigDecimal("100.00"), "USD");
 		assertThrows(IdempotencyKeyAlreadyExistsException.class, () -> {
-			accountService.createAccount(idempotencyKey, user_id, accountCreationDTO);
+			accountService.createAccount(idempotencyKey, username, accountCreationDTO);
 		});
 		
-		UserPatchDTO userPatchDTO = new UserPatchDTO(JsonNullable.of("Idempotent"), JsonNullable.undefined());
+		UserPatchDTO userPatchDTO = new UserPatchDTO(JsonNullable.of("Idempotent"), JsonNullable.undefined(), JsonNullable.undefined(), 
+			JsonNullable.undefined());
+
 		assertThrows(IdempotencyKeyAlreadyExistsException.class, () -> {
-			userService.updateUser(idempotencyKey, user_id, userPatchDTO);
+			userService.updateUser(idempotencyKey, username, userPatchDTO);
 		});
 
 		AccountPatchDTO accountPatchDTO = new AccountPatchDTO(JsonNullable.of("Idempotent Account"));
 		assertThrows(IdempotencyKeyAlreadyExistsException.class, () -> {
-			accountService.changeName(idempotencyKey, account_id, user_id, accountPatchDTO);
+			accountService.changeName(idempotencyKey, username, account_id, accountPatchDTO);
 		});
 
 		TransactionCreationDTO transactionCreationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("50.00"), "USD");
 		assertThrows(IdempotencyKeyAlreadyExistsException.class, () -> {
-			transactionService.moneyTransfer(idempotencyKey, user_id, account_id, transactionCreationDTO);
+			transactionService.moneyTransfer(idempotencyKey, username, account_id, transactionCreationDTO);
 		});
 	}
 
