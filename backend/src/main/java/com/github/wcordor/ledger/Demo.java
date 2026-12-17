@@ -41,10 +41,10 @@ public class Demo {
 			String username = userDTO1.username();
 
 			AccountResponseDTO accountDTO1 = requestFactory.createDemoAccount(username,
-				"Savings", new BigDecimal("5000.00"), "GBP");
+				"Savings", new BigDecimal("5000.00"), Currency.GBP);
 
 			AccountResponseDTO accountDTO2 = requestFactory.createDemoAccount(username,
-				"Checking", new BigDecimal("1000.00"), "GBP");
+				"Checking", new BigDecimal("1000.00"), Currency.GBP);
 
 			UserResponseDTO userDTO2 = requestFactory.createDemoUser("Bernard", "Jones", "bjones",
 				"2", Role.USER);
@@ -53,13 +53,13 @@ public class Demo {
 			String username2 = userDTO2.username();
 
 			AccountResponseDTO accountDTO3 = requestFactory.createDemoAccount(username2,
-				"Investment", new BigDecimal("15000.00"), "USD");
+				"Investment", new BigDecimal("15000.00"), Currency.USD);
 
 			AccountResponseDTO accountDTO4 = requestFactory.createDemoAccount(username2, 
-				"Savings", new BigDecimal("7000.00"), "USD");
+				"Savings", new BigDecimal("7000.00"), Currency.USD);
 
 			AccountResponseDTO accountDTO5 = requestFactory.createDemoAccount(username2,
-				"Checking", new BigDecimal("3000.00"), "USD");
+				"Checking", new BigDecimal("3000.00"), Currency.USD);
 
 			UserResponseDTO userDTO3 = requestFactory.createDemoUser("Deborah", "Adams", "dadams",
 				"3", Role.USER);
@@ -68,10 +68,10 @@ public class Demo {
 			String username3 = userDTO3.username();
 
 			AccountResponseDTO accountDTO6 = requestFactory.createDemoAccount(username3,
-				"Savings", new BigDecimal("3000.00"), "USD");
+				"Savings", new BigDecimal("3000.00"), Currency.USD);
 
 			AccountResponseDTO accountDTO7 = requestFactory.createDemoAccount(username3,
-				"Checking", new BigDecimal("1000.00"), "USD");
+				"Checking", new BigDecimal("1000.00"), Currency.USD);
 
 			UserResponseDTO userDTO4 = requestFactory.createDemoUser("Mary", "Johnson", "mjohnson",
 				"4", Role.USER);
@@ -80,10 +80,10 @@ public class Demo {
 			String username4 = userDTO4.username();
 
 			AccountResponseDTO accountDTO8 = requestFactory.createDemoAccount(username4,
-				"Savings", new BigDecimal("5500.00"), "USD");
+				"Savings", new BigDecimal("5500.00"), Currency.USD);
 
 			AccountResponseDTO accountDTO9 = requestFactory.createDemoAccount(username4,
-				"Checking", new BigDecimal("1500.00"), "USD");
+				"Checking", new BigDecimal("1500.00"), Currency.USD);
 
 			UserResponseDTO admin = requestFactory.createDemoUser("Admin", "User", "admin",
 				"99", Role.ADMIN);
@@ -105,14 +105,14 @@ public class Demo {
 
 			logger.info("Accounts that use USD:");
 			logger.info("----------------------");
-			accountRepository.findByCurrency("USD").forEach(usd -> {
+			accountRepository.findByCurrency(Currency.USD).forEach(usd -> {
 				logger.info(usd.toString());
 			});
 			logger.info("");
 
 			logger.info("Accounts that use GBP:");
 			logger.info("----------------------");
-			accountRepository.findByCurrency("GBP").forEach(gbp -> {
+			accountRepository.findByCurrency(Currency.GBP).forEach(gbp -> {
 				logger.info(gbp.toString());
 			});
 			logger.info("");
@@ -133,7 +133,7 @@ public class Demo {
 				account5_id, account5_bal, account5_currency, account7_id, account7_bal, account7_currency));
 
 			TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(username2,
-				account5_id, account7_id, new BigDecimal("500.00"), "USD");
+				account5_id, account7_id, new BigDecimal("500.00"), Currency.USD);
 
 			accountDTO5 = accountService.getAccount(username2, account5_id);
 			accountDTO7 = accountService.getAccount(username3, account7_id);
@@ -159,7 +159,7 @@ public class Demo {
 				logger.info(String.format("Balances before transfer: Account %d - %,.2f %s, Account %d - %,.2f %s",
 					account7_id, account7_bal, account7_currency, account5_id, account5_bal, account5_currency));
 
-				requestFactory.demoMoneyTransfer(username3, account7_id, account5_id, new BigDecimal("2000.00"), "USD");
+				requestFactory.demoMoneyTransfer(username3, account7_id, account5_id, new BigDecimal("2000.00"), Currency.USD);
 
 				logger.info("");
 			} catch (InsufficientFundsException e) {
@@ -204,7 +204,7 @@ public class Demo {
 			for (int i = 0; i < 20; i++) {
 				CompletableFuture<Void> future1 = CompletableFuture.runAsync(() -> {
 					try {
-						requestFactory.demoMoneyTransfer(username2, account5_id, account9_id, new BigDecimal("50.00"), "USD");
+						requestFactory.demoMoneyTransfer(username2, account5_id, account9_id, new BigDecimal("50.00"), Currency.USD);
 					} catch (InsufficientFundsException e) {
 						logger.info("");
 						logger.error("ERROR: " + e.getMessage());
@@ -215,7 +215,7 @@ public class Demo {
 
 				CompletableFuture<Void> future2 = CompletableFuture.runAsync(() -> {
 					try {
-						requestFactory.demoMoneyTransfer(username3, account7_id, account9_id, new BigDecimal("25.00"), "USD");
+						requestFactory.demoMoneyTransfer(username3, account7_id, account9_id, new BigDecimal("25.00"), Currency.USD);
 					} catch (InsufficientFundsException e) {
 						logger.info("");
 						logger.error("ERROR: " + e.getMessage());

@@ -49,7 +49,7 @@ public class DemoRequestFactory {
 			new UserCreationDTO(firstName, lastName, username, password, role));
     }
 
-    public AccountResponseDTO createDemoAccount(String username, String name, BigDecimal initialDeposit, String currency) {
+    public AccountResponseDTO createDemoAccount(String username, String name, BigDecimal initialDeposit, Currency currency) {
 
         LedgerUser user = userRepository.findByUsername(username).orElseThrow(() -> new UserNotFoundException(username));
         
@@ -81,7 +81,7 @@ public class DemoRequestFactory {
         return transaction;
     }
 
-    public TransactionResponseDTO demoMoneyTransfer(String username, Long senderId, Long receiverId, BigDecimal amount, String currency) {
+    public TransactionResponseDTO demoMoneyTransfer(String username, Long senderId, Long receiverId, BigDecimal amount, Currency currency) {
 
         return transactionService.moneyTransfer(UUID.randomUUID().toString(), username,
             senderId, new TransactionCreationDTO(receiverId, amount, currency));

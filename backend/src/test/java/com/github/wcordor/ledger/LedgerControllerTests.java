@@ -485,7 +485,7 @@ class LedgerControllerTests {
             .thenReturn(mockDTO);
 
         AccountCreationDTO mockBody 
-            = new AccountCreationDTO("Mock Body", new BigDecimal("0"), "MOCK");
+            = new AccountCreationDTO("Mock Body", new BigDecimal("0"), Currency.USD);
 
         mockMvc.perform(post("/accounts/user").with(csrf())).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/accounts/user").with(user("not_user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
@@ -515,32 +515,28 @@ class LedgerControllerTests {
         
         String blankName = "Account name must not be blank.";
         String nullInitialDeposit = "Initial deposit must not be null.";
-        String blankCurrency = "Please add currency.";
+        String nullCurrency = "Please add currency.";
         String negativeDeposit = "Initial deposit cannot be negative.";
 
         mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new AccountCreationDTO(null, new BigDecimal("10.00"), "USD")))
+            .content(objectMapper.writeValueAsString(new AccountCreationDTO(null, new BigDecimal("10.00"), Currency.USD)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(blankName));
 
         mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new AccountCreationDTO(" ", new BigDecimal("10.00"), "USD")))
+            .content(objectMapper.writeValueAsString(new AccountCreationDTO(" ", new BigDecimal("10.00"), Currency.USD)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(blankName));
 
         mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new AccountCreationDTO("Mock Body", null, "USD")))
+            .content(objectMapper.writeValueAsString(new AccountCreationDTO("Mock Body", null, Currency.USD)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(nullInitialDeposit));
 
         mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new AccountCreationDTO("Mock Body", new BigDecimal("-10.00"), "USD")))
+            .content(objectMapper.writeValueAsString(new AccountCreationDTO("Mock Body", new BigDecimal("-10.00"), Currency.USD)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(negativeDeposit));
 
         mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new AccountCreationDTO("Mock Body", new BigDecimal("10.00"), null)))
-            .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(blankCurrency));
-
-        mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new AccountCreationDTO("Mock Body", new BigDecimal("10.00"), " ")))
-            .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(blankCurrency));
+            .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(nullCurrency));
 
         mockMvc.perform(post("/accounts/user").with(user("user").roles("USER")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new AccountCreationDTO(null, null, null)))
@@ -548,7 +544,7 @@ class LedgerControllerTests {
             .andExpect(result -> {
                 String responseBody = result.getResponse().getContentAsString();
                 assertTrue(responseBody.contains(blankName) && responseBody.contains(nullInitialDeposit)
-                    && responseBody.contains(blankCurrency));
+                    && responseBody.contains(nullCurrency));
             });
     }
 
@@ -746,7 +742,7 @@ class LedgerControllerTests {
             .thenReturn(mockDTO);
 
         TransactionCreationDTO mockBody 
-            = new TransactionCreationDTO(1111L, new BigDecimal("1.00"), "MOCK");
+            = new TransactionCreationDTO(1111L, new BigDecimal("1.00"), Currency.GBP);
 
         mockMvc.perform(post("/transactions/user/25/money-transfer").with(csrf())).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/transactions/user/25/money-transfer").with(user("not_user").roles("USER")).with(csrf())
@@ -873,37 +869,32 @@ class LedgerControllerTests {
         String nullReceiverId = "Receiver Id must not be null.";
         String nullAmount = "Transfer amount must not be null.";
         String invalidAmount = "Transfer amount must be greater than 0.";
-        String blankCurrency = "Please add currency.";
+        String nullCurrency = "Please add currency.";
 
         mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(null, new BigDecimal("80.00"), "USD")))
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(null, new BigDecimal("80.00"), Currency.USD)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(nullReceiverId));
 
         mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, null, "USD")))
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, null, Currency.USD)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(nullAmount));
 
         mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, new BigDecimal("-80.00"), "USD")))
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, new BigDecimal("-80.00"), Currency.USD)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(invalidAmount));
 
         mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, BigDecimal.ZERO, "USD")))
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, BigDecimal.ZERO, Currency.USD)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(invalidAmount));
 
         mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, new BigDecimal("80.00"), null)))
-            .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(blankCurrency));
-
-        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, new BigDecimal("80.00"), " ")))
-            .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(blankCurrency));
+            .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(nullCurrency));
 
         mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
@@ -912,7 +903,7 @@ class LedgerControllerTests {
             .andExpect(result -> {
                 String responseBody = result.getResponse().getContentAsString();
                 assertTrue(responseBody.contains(nullReceiverId) && responseBody.contains(nullAmount)
-                    && responseBody.contains(blankCurrency));
+                    && responseBody.contains(nullCurrency));
             });
     }
 }

@@ -6,6 +6,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.github.wcordor.ledger.Currency;
+
 import jakarta.persistence.*;
 
 @Entity
@@ -13,7 +15,7 @@ import jakarta.persistence.*;
 public class Account {
     
     private BigDecimal balance;
-    private String currency;
+    private Currency currency;
 
     @Id
     @GeneratedValue(strategy=GenerationType.AUTO)
@@ -23,7 +25,7 @@ public class Account {
 
     protected Account() {}
 
-    public Account(LedgerUser user, String name, BigDecimal initialDeposit, String currency) {
+    public Account(LedgerUser user, String name, BigDecimal initialDeposit, Currency currency) {
         this.name = name;
         balance = initialDeposit;
         this.currency = currency;
@@ -64,11 +66,11 @@ public class Account {
         return balance;
     }
 
-    public String getCurrency() {
+    public Currency getCurrency() {
         return currency;
     }
 
-    public void setCurrency(String currency) {
+    public void setCurrency(Currency currency) {
         this.currency = currency;
     }
 

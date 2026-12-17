@@ -2,7 +2,8 @@ package com.github.wcordor.ledger.dtos.transactionDTO;
 
 import java.math.BigDecimal;
 
-import jakarta.validation.constraints.NotBlank;
+import com.github.wcordor.ledger.Currency;
+
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
@@ -15,7 +16,7 @@ public record TransactionCreationDTO(
     @Positive(message = "Transfer amount must be greater than 0.")
     BigDecimal amount,
 
-    @NotBlank(message = "Please add currency.")
-    String currency
+    @NotNull(message = "Please add currency.")
+    Currency currency
 
 ) {}

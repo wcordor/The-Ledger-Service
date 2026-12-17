@@ -15,7 +15,7 @@ public class TransactionMapper {
         Long senderId = transaction.getSenderId();
         Long receiverId = transaction.getReceiverId();
         BigDecimal amount = transaction.getAmount();
-        String currency = transaction.getCurrency();
+        String currency = transaction.getCurrency().toString();
         Instant timestamp = transaction.getTimestamp();
         Long id = transaction.getId();
 
