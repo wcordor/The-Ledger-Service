@@ -471,6 +471,50 @@ class LedgerApplicationTests {
         assertEquals(1, a2_transactions.size());
 		assertTrue(a_transactions.contains(transaction) && a2_transactions.contains(transaction));
 
+		AccountResponseDTO gbpAccountDTO = requestFactory.createDemoAccount(username, "Account III", BigDecimal.ZERO, Currency.GBP);
+		TransactionCreationDTO gbpTransfer = new TransactionCreationDTO(gbpAccountDTO.id(), new BigDecimal("100.00"), Currency.USD);
+		TransactionResponseDTO transactionDTO2 = transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, gbpTransfer);
+		gbpAccountDTO = accountService.getAccount(username, gbpAccountDTO.id());
+		accountDTO = accountService.getAccount(username, account_id);
+		assertEquals(new BigDecimal("78.00"), gbpAccountDTO.balance());
+		assertEquals(new BigDecimal("500.00"), accountDTO.balance());
+
+		TransactionCreationDTO GBPtoUSD = new TransactionCreationDTO(account_id, new BigDecimal("50.00"), Currency.GBP);
+		TransactionResponseDTO transactionDTO3 = transactionService.moneyTransfer(UUID.randomUUID().toString(), username, gbpAccountDTO.id(), GBPtoUSD);
+		accountDTO = accountService.getAccount(username, account_id);
+		gbpAccountDTO = accountService.getAccount(username, gbpAccountDTO.id());
+		assertEquals(new BigDecimal("564.00"), accountDTO.balance());
+		assertEquals(new BigDecimal("28.00"), gbpAccountDTO.balance());
+
+		AccountResponseDTO eurAccountDTO = requestFactory.createDemoAccount(username2, "Account IV", BigDecimal.ZERO, Currency.EUR);
+		TransactionCreationDTO eurTransfer = new TransactionCreationDTO(eurAccountDTO.id(), new BigDecimal("100.00"), Currency.USD);
+		TransactionResponseDTO transactionDTO4 = transactionService.moneyTransfer(UUID.randomUUID().toString(), username2, account2_id, eurTransfer);
+		accountDTO2 = accountService.getAccount(username2, account2_id);
+		eurAccountDTO = accountService.getAccount(username2, eurAccountDTO.id());
+		assertEquals(new BigDecimal("94.00"), eurAccountDTO.balance());
+		assertEquals(new BigDecimal("500.00"), accountDTO2.balance());
+
+		TransactionCreationDTO EURtoUSD = new TransactionCreationDTO(account2_id, new BigDecimal("50.00"), Currency.EUR);
+		TransactionResponseDTO transactionDTO5 = transactionService.moneyTransfer(UUID.randomUUID().toString(), username2, eurAccountDTO.id(), EURtoUSD);
+		accountDTO2 = accountService.getAccount(username2, account2_id);
+		eurAccountDTO = accountService.getAccount(username2, eurAccountDTO.id());
+		assertEquals(new BigDecimal("44.00"), eurAccountDTO.balance());
+		assertEquals(new BigDecimal("553.50"), accountDTO2.balance());
+
+		TransactionCreationDTO EURtoGBP = new TransactionCreationDTO(gbpAccountDTO.id(), new BigDecimal("10.00"), Currency.EUR);
+		TransactionResponseDTO transactionDTO6 = transactionService.moneyTransfer(UUID.randomUUID().toString(), username2, eurAccountDTO.id(), EURtoGBP);
+		eurAccountDTO = accountService.getAccount(username2, eurAccountDTO.id());
+		gbpAccountDTO = accountService.getAccount(username, gbpAccountDTO.id());
+		assertEquals(new BigDecimal("34.00"), eurAccountDTO.balance());
+		assertEquals(new BigDecimal("36.40"), gbpAccountDTO.balance());
+
+		TransactionCreationDTO GBPtoEUR = new TransactionCreationDTO(eurAccountDTO.id(), new BigDecimal("10.00"), Currency.GBP);
+		TransactionResponseDTO transactionDTO7 = transactionService.moneyTransfer(UUID.randomUUID().toString(), username, gbpAccountDTO.id(), GBPtoEUR);
+		eurAccountDTO = accountService.getAccount(username2, eurAccountDTO.id());
+		gbpAccountDTO = accountService.getAccount(username, gbpAccountDTO.id());
+		assertEquals(new BigDecimal("26.40"), gbpAccountDTO.balance());
+		assertEquals(new BigDecimal("46.00"), eurAccountDTO.balance());
+
 		TransactionCreationDTO sameId = new TransactionCreationDTO(account_id, new BigDecimal("80.00"), Currency.USD);
 		assertThrows(InvalidTransferException.class, () -> {
 			transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, sameId);
