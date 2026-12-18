@@ -10,6 +10,7 @@ import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.github.wcordor.ledger.Currency;
 import com.github.wcordor.ledger.dtos.transactionDTO.*;
 import com.github.wcordor.ledger.entity.Account;
 import com.github.wcordor.ledger.entity.IdempotencyKey;
@@ -19,6 +20,7 @@ import com.github.wcordor.ledger.exception.AccountNotFoundException;
 import com.github.wcordor.ledger.exception.IdempotencyKeyAlreadyExistsException;
 import com.github.wcordor.ledger.exception.InsufficientFundsException;
 import com.github.wcordor.ledger.exception.InvalidAccountIdException;
+import com.github.wcordor.ledger.exception.InvalidCurrencyException;
 import com.github.wcordor.ledger.exception.InvalidTransferException;
 import com.github.wcordor.ledger.exception.InvalidUsernameException;
 import com.github.wcordor.ledger.exception.TransactionNotFoundException;
@@ -86,19 +88,49 @@ public class TransactionService {
         Account receiver = accountRepository.findWithLockingById(receiverId)
             .orElseThrow(() -> new EntityNotFoundException("Account " + receiverId + " not found"));
         
-        BigDecimal amount = transactionDTO.amount();
+        BigDecimal amountDebited = transactionDTO.amount();
 
-        BigDecimal expected_senderBal = sender.getBalance().subtract(amount);
+        // Exchange rates as of 12/18/2026
+        BigDecimal amountCredited = amountDebited;
+        if (!sender.getCurrency().equals(receiver.getCurrency())) {
+            switch (sender.getCurrency()) {
+                case USD:
+                    if (receiver.getCurrency().equals(Currency.EUR)) {
+                        amountCredited = amountCredited.multiply(BigDecimal.valueOf(0.94));
+                    } else if (receiver.getCurrency().equals(Currency.GBP)) {
+                        amountCredited = amountCredited.multiply(BigDecimal.valueOf(0.78));
+                    }
+                    break;
+                case EUR:
+                    if (receiver.getCurrency().equals(Currency.USD)) {
+                        amountCredited = amountCredited.multiply(BigDecimal.valueOf(1.07));
+                    } else if (receiver.getCurrency().equals(Currency.GBP)) {
+                        amountCredited = amountCredited.multiply(BigDecimal.valueOf(0.84));
+                    }
+                    break;
+                case GBP:
+                    if (receiver.getCurrency().equals(Currency.USD)) {
+                        amountCredited = amountCredited.multiply(BigDecimal.valueOf(1.28));
+                    } else if (receiver.getCurrency().equals(Currency.EUR)) {
+                        amountCredited = amountCredited.multiply(BigDecimal.valueOf(1.20));
+                    }
+                    break;
+                default:
+                    throw new InvalidCurrencyException(sender.getCurrency());
+            }
+        }
+
+        BigDecimal expected_senderBal = sender.getBalance().subtract(amountDebited);
         
         if (expected_senderBal.signum() == -1) {
             throw new InsufficientFundsException();
         }
 
-        sender.debit(amount);
-        receiver.credit(amount);
+        sender.debit(amountDebited);
+        receiver.credit(amountCredited);
 
         Transaction transaction = transactionRepository.save(
-            new Transaction(receiver, sender, amount, transactionDTO.currency())
+            new Transaction(receiver, sender, amountDebited, transactionDTO.currency())
         );
 
         IdempotencyKey newKey = new IdempotencyKey(idempotencyKey, LocalDateTime.now().plusHours(24));
