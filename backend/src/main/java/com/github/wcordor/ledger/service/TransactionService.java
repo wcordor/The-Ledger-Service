@@ -130,7 +130,7 @@ public class TransactionService {
         receiver.credit(amountCredited);
 
         Transaction transaction = transactionRepository.save(
-            new Transaction(receiver, sender, amountDebited, transactionDTO.currency())
+            new Transaction(receiver, sender, amountDebited, sender.getCurrency())
         );
 
         IdempotencyKey newKey = new IdempotencyKey(idempotencyKey, LocalDateTime.now().plusHours(24));
