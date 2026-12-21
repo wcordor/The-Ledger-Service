@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.github.wcordor.ledger.Currency;
+
 import jakarta.persistence.*;
 
 @Entity
@@ -29,13 +31,13 @@ public class Transaction {
     @Column(nullable = false)
     private Instant timestamp;
 
-    private String currency;
+    private Currency currency;
 
     private List<Long> accountIds = new ArrayList<>();
 
     protected Transaction() {}
 
-    public Transaction(Account receiver, Account sender, BigDecimal amount, String currency) {
+    public Transaction(Account receiver, Account sender, BigDecimal amount, Currency currency) {
         this.amount = amount;
         this.currency = currency;
         this.timestamp = Instant.now();
@@ -60,7 +62,7 @@ public class Transaction {
         return amount;
     }
 
-    public String getCurrency() {
+    public Currency getCurrency() {
         return currency;
     }
 

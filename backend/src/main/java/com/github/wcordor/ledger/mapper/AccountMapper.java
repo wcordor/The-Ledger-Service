@@ -26,7 +26,7 @@ public class AccountMapper {
     public AccountResponseDTO toDTO(Account account) {
         String name = account.getName();
         BigDecimal balance = account.getBalance();
-        String currency = account.getCurrency();
+        String currency = account.getCurrency().toString();
 
         @SuppressWarnings("null")
         List<String> transactions = account.getTransactions().stream()

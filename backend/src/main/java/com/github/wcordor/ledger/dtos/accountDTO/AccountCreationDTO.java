@@ -2,6 +2,8 @@ package com.github.wcordor.ledger.dtos.accountDTO;
 
 import java.math.BigDecimal;
 
+import com.github.wcordor.ledger.Currency;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -15,6 +17,6 @@ public record AccountCreationDTO(
     @PositiveOrZero(message = "Initial deposit cannot be negative.")
     BigDecimal initialDeposit,
 
-    @NotBlank(message = "Please add currency.")
-    String currency
+    @NotNull(message = "Please add currency.")
+    Currency currency
 ) {}

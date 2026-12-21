@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.github.wcordor.ledger.Currency;
 import com.github.wcordor.ledger.entity.Account;
 
 import jakarta.persistence.LockModeType;
@@ -24,7 +25,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 
     List<Account> findByName(String name);
     List<Account> findByUserLastName(String lastName);
-    List<Account> findByCurrency(String currency);
+    List<Account> findByCurrency(Currency currency);
 
     @EntityGraph(attributePaths = {"sent", "received"})
     @Query("SELECT a FROM Account a WHERE a.id = :id")

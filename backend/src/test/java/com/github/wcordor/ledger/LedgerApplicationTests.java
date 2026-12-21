@@ -109,7 +109,7 @@ class LedgerApplicationTests {
         user_id = userDTO.id();
 		username = userDTO.username();
 
-        accountDTO = requestFactory.createDemoAccount(username, "Account I", new BigDecimal("1000.00"), "USD");
+        accountDTO = requestFactory.createDemoAccount(username, "Account I", new BigDecimal("1000.00"), Currency.USD);
         account_id = accountDTO.id();
 
         userDTO = userService.getUser(username);
@@ -118,7 +118,7 @@ class LedgerApplicationTests {
         user2_id = userDTO2.id();
 		username2 = userDTO2.username();
 
-        accountDTO2 = requestFactory.createDemoAccount(username2, "Account II", new BigDecimal("200.00"), "USD");
+        accountDTO2 = requestFactory.createDemoAccount(username2, "Account II", new BigDecimal("200.00"), Currency.USD);
         account2_id = accountDTO2.id();
 
         userDTO2 = userService.getUser(username);
@@ -136,14 +136,14 @@ class LedgerApplicationTests {
 		assertNotNull(account_id);
 		assertEquals("Account I", account.getName());
 		assertEquals(new BigDecimal("1000.00"), account.getBalance());
-		assertEquals("USD", account.getCurrency());
+		assertEquals(Currency.USD, account.getCurrency());
 		assertEquals(user_id, account.getUserId());
 
 		account.setName("Checking");
 		assertEquals("Checking", account.getName());
 
-		account.setCurrency("GBP");
-		assertEquals("GBP", account.getCurrency());
+		account.setCurrency(Currency.GBP);
+		assertEquals(Currency.GBP, account.getCurrency());
 		account.setUser(user2);
 		assertNotEquals(user2_id, account.getUserId());
 		assertEquals(user_id, account.getUserId());
@@ -179,7 +179,7 @@ class LedgerApplicationTests {
 		assertEquals(1, accountRepository.findByUserLastName("Owner I").size());
 		assertTrue(accountRepository.findByUserLastName("Owner I").contains(account));
 
-		List<Account> usd = accountRepository.findByCurrency("USD");
+		List<Account> usd = accountRepository.findByCurrency(Currency.USD);
 		assertEquals(2, usd.size());
 		assertTrue(usd.contains(account) && usd.contains(account2));
 
@@ -191,7 +191,7 @@ class LedgerApplicationTests {
 	@Test
 	void testAccountServiceFunctions() {
 
-		AccountCreationDTO creationDTO = new AccountCreationDTO("Account III", new BigDecimal("300.00"), "USD");
+		AccountCreationDTO creationDTO = new AccountCreationDTO("Account III", new BigDecimal("300.00"), Currency.USD);
 			
 		AccountResponseDTO accountDTO3 = accountService.createAccount("Key-Test", username, creationDTO);
 
@@ -225,7 +225,7 @@ class LedgerApplicationTests {
 			accountService.deleteAccount(account3_id);
 		});
 
-		TransactionCreationDTO transferDTO = new TransactionCreationDTO(account_id, new BigDecimal("300.00"), "USD");
+		TransactionCreationDTO transferDTO = new TransactionCreationDTO(account_id, new BigDecimal("300.00"));
 		transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account3_id, transferDTO);
 
 		accountService.deleteAccount(account3_id);
@@ -289,7 +289,7 @@ class LedgerApplicationTests {
 
 		assertFalse(2 == userAccs.size() && userAccs.contains(account2));
 
-		AccountResponseDTO account3DTO = requestFactory.createDemoAccount(username, "Account III", new BigDecimal("5000.00"), "USD");
+		AccountResponseDTO account3DTO = requestFactory.createDemoAccount(username, "Account III", new BigDecimal("5000.00"), Currency.USD);
 		Account account3 = requestFactory.getDemoAccount(account3DTO.id(), user_id);
 		user = requestFactory.getDemoUser(username);
 		userAccs = user.getAccounts();
@@ -433,7 +433,7 @@ class LedgerApplicationTests {
 	void testMoneyTransfers() {
 
 		// acc balance: $1,000, acc2 balance: $200
-		TransactionCreationDTO creationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("400.00"), "USD");
+		TransactionCreationDTO creationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("400.00"));
 		TransactionResponseDTO transactionDTO = transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, creationDTO);
 
 		accountDTO = accountService.getAccount(username, account_id);
@@ -442,7 +442,7 @@ class LedgerApplicationTests {
 		assertEquals(new BigDecimal("600.00"), accountDTO2.balance());
 		assertEquals(new BigDecimal("600.00"), accountDTO.balance());
 		
-		TransactionCreationDTO insufficient = new TransactionCreationDTO(account2_id, new BigDecimal("4000.00"), "USD");
+		TransactionCreationDTO insufficient = new TransactionCreationDTO(account2_id, new BigDecimal("4000.00"));
 		assertThrows(InsufficientFundsException.class, () -> {
 			transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, insufficient);
 		});
@@ -471,7 +471,51 @@ class LedgerApplicationTests {
         assertEquals(1, a2_transactions.size());
 		assertTrue(a_transactions.contains(transaction) && a2_transactions.contains(transaction));
 
-		TransactionCreationDTO sameId = new TransactionCreationDTO(account_id, new BigDecimal("80.00"), "USD");
+		AccountResponseDTO gbpAccountDTO = requestFactory.createDemoAccount(username, "Account III", BigDecimal.ZERO, Currency.GBP);
+		TransactionCreationDTO gbpTransfer = new TransactionCreationDTO(gbpAccountDTO.id(), new BigDecimal("100.00"));
+		TransactionResponseDTO transactionDTO2 = transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, gbpTransfer);
+		gbpAccountDTO = accountService.getAccount(username, gbpAccountDTO.id());
+		accountDTO = accountService.getAccount(username, account_id);
+		assertEquals(new BigDecimal("78.00"), gbpAccountDTO.balance());
+		assertEquals(new BigDecimal("500.00"), accountDTO.balance());
+
+		TransactionCreationDTO GBPtoUSD = new TransactionCreationDTO(account_id, new BigDecimal("50.00"));
+		TransactionResponseDTO transactionDTO3 = transactionService.moneyTransfer(UUID.randomUUID().toString(), username, gbpAccountDTO.id(), GBPtoUSD);
+		accountDTO = accountService.getAccount(username, account_id);
+		gbpAccountDTO = accountService.getAccount(username, gbpAccountDTO.id());
+		assertEquals(new BigDecimal("564.00"), accountDTO.balance());
+		assertEquals(new BigDecimal("28.00"), gbpAccountDTO.balance());
+
+		AccountResponseDTO eurAccountDTO = requestFactory.createDemoAccount(username2, "Account IV", BigDecimal.ZERO, Currency.EUR);
+		TransactionCreationDTO eurTransfer = new TransactionCreationDTO(eurAccountDTO.id(), new BigDecimal("100.00"));
+		TransactionResponseDTO transactionDTO4 = transactionService.moneyTransfer(UUID.randomUUID().toString(), username2, account2_id, eurTransfer);
+		accountDTO2 = accountService.getAccount(username2, account2_id);
+		eurAccountDTO = accountService.getAccount(username2, eurAccountDTO.id());
+		assertEquals(new BigDecimal("94.00"), eurAccountDTO.balance());
+		assertEquals(new BigDecimal("500.00"), accountDTO2.balance());
+
+		TransactionCreationDTO EURtoUSD = new TransactionCreationDTO(account2_id, new BigDecimal("50.00"));
+		TransactionResponseDTO transactionDTO5 = transactionService.moneyTransfer(UUID.randomUUID().toString(), username2, eurAccountDTO.id(), EURtoUSD);
+		accountDTO2 = accountService.getAccount(username2, account2_id);
+		eurAccountDTO = accountService.getAccount(username2, eurAccountDTO.id());
+		assertEquals(new BigDecimal("44.00"), eurAccountDTO.balance());
+		assertEquals(new BigDecimal("553.50"), accountDTO2.balance());
+
+		TransactionCreationDTO EURtoGBP = new TransactionCreationDTO(gbpAccountDTO.id(), new BigDecimal("10.00"));
+		TransactionResponseDTO transactionDTO6 = transactionService.moneyTransfer(UUID.randomUUID().toString(), username2, eurAccountDTO.id(), EURtoGBP);
+		eurAccountDTO = accountService.getAccount(username2, eurAccountDTO.id());
+		gbpAccountDTO = accountService.getAccount(username, gbpAccountDTO.id());
+		assertEquals(new BigDecimal("34.00"), eurAccountDTO.balance());
+		assertEquals(new BigDecimal("36.40"), gbpAccountDTO.balance());
+
+		TransactionCreationDTO GBPtoEUR = new TransactionCreationDTO(eurAccountDTO.id(), new BigDecimal("10.00"));
+		TransactionResponseDTO transactionDTO7 = transactionService.moneyTransfer(UUID.randomUUID().toString(), username, gbpAccountDTO.id(), GBPtoEUR);
+		eurAccountDTO = accountService.getAccount(username2, eurAccountDTO.id());
+		gbpAccountDTO = accountService.getAccount(username, gbpAccountDTO.id());
+		assertEquals(new BigDecimal("26.40"), gbpAccountDTO.balance());
+		assertEquals(new BigDecimal("46.00"), eurAccountDTO.balance());
+
+		TransactionCreationDTO sameId = new TransactionCreationDTO(account_id, new BigDecimal("80.00"));
 		assertThrows(InvalidTransferException.class, () -> {
 			transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, sameId);
 		});
@@ -484,7 +528,7 @@ class LedgerApplicationTests {
 			transactionService.moneyTransfer(UUID.randomUUID().toString(), username2, account_id, creationDTO);
 		});
 
-		TransactionCreationDTO nonexistent = new TransactionCreationDTO(99L, new BigDecimal("80.00"), "USD");
+		TransactionCreationDTO nonexistent = new TransactionCreationDTO(99L, new BigDecimal("80.00"));
 		assertThrows(EntityNotFoundException.class, () -> {
 			transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, nonexistent);
 		});
@@ -495,7 +539,7 @@ class LedgerApplicationTests {
 	void testTransactionFunctions() {
 
 		TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(username, account_id, account2_id,
-			new BigDecimal("400.00"), "USD");
+			new BigDecimal("400.00"));
 		
 		Transaction transaction = requestFactory.getDemoTransaction(transactionDTO.id(), account_id, user_id);
 
@@ -503,7 +547,7 @@ class LedgerApplicationTests {
 		assertEquals(account_id, transaction.getSenderId());
 		assertEquals(account2_id, transaction.getReceiverId());
 		assertEquals(new BigDecimal("400.00"), transaction.getAmount());
-		assertEquals("USD", transaction.getCurrency());
+		assertEquals(Currency.USD, transaction.getCurrency());
 		assertNotNull(transaction.getTimestamp());
 
 		List<Long> transactionAccIds = transaction.getAccountIds();
@@ -515,7 +559,7 @@ class LedgerApplicationTests {
 	void checkTransactionDTOFields() {
 
 		TransactionResponseDTO transactionDTO = requestFactory.demoMoneyTransfer(username, account_id, account2_id,
-			new BigDecimal("400.00"), "USD");
+			new BigDecimal("400.00"));
 
 		assertNotNull(transactionDTO.id());
 		assertEquals(account_id, transactionDTO.senderId());
@@ -529,7 +573,7 @@ class LedgerApplicationTests {
 	@Test
 	void testTransactionServiceFunctions() {
 
-		TransactionCreationDTO creationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("400.00"), "USD");
+		TransactionCreationDTO creationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("400.00"));
 		TransactionResponseDTO transactionDTO = transactionService.moneyTransfer(UUID.randomUUID().toString(), username, account_id, creationDTO);
 
 		List<String> transactions = transactionService.getTransactions(username, account_id);
@@ -585,7 +629,7 @@ class LedgerApplicationTests {
 			transactionService.getTransactions(username, 99L);
 		});
 
-		AccountResponseDTO accountDTO3 = requestFactory.createDemoAccount(username2, "Account III", new BigDecimal("10.00"), "USD");
+		AccountResponseDTO accountDTO3 = requestFactory.createDemoAccount(username2, "Account III", new BigDecimal("10.00"), Currency.USD);
 		assertThrows(InvalidAccountIdException.class, () -> {
 			transactionService.getTransaction(username2, accountDTO3.id(), transactionDTO.id()); 
 		});
@@ -596,7 +640,7 @@ class LedgerApplicationTests {
 	void testConcurrencySufficient() {
 
 		List<CompletableFuture<Void>> futures = new ArrayList<>();
-		TransactionCreationDTO creationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("10.00"), "USD");
+		TransactionCreationDTO creationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("10.00"));
 
 		// generate 50 CompletableFutures
 		for (int i = 0; i < 50; i++) {
@@ -629,7 +673,7 @@ class LedgerApplicationTests {
 		AtomicInteger successCount = new AtomicInteger(0);
 		AtomicInteger failCount = new AtomicInteger(0);
 
-		TransactionCreationDTO creationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("30.00"), "USD");
+		TransactionCreationDTO creationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("30.00"));
 
 		for (int i = 0; i < 50; i++) {
 			CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
@@ -664,7 +708,7 @@ class LedgerApplicationTests {
 		AccountResponseDTO accountDTO3 = accountMapper.toDTO(account);
 		assertEquals(account.getName(), accountDTO3.name());
 		assertEquals(account.getBalance(), accountDTO3.balance());
-		assertEquals(account.getCurrency(), accountDTO3.currency());
+		assertEquals(account.getCurrency().toString(), accountDTO3.currency());
 		assertEquals(account.getTransactions().size(), accountDTO3.transactions().size());
 		assertEquals(account.getId(), accountDTO3.id());
 
@@ -672,14 +716,14 @@ class LedgerApplicationTests {
 		LedgerUser user3 = userRepository.findById(user3_id).orElseThrow(() -> new EntityNotFoundException("User " + user3_id + " not found."));
 		assertEquals(accountDTO3.owner_username(), user3.getUsername());
 
-		AccountCreationDTO creationDTO = new AccountCreationDTO("New Account", new BigDecimal("10.00"), "USD");
+		AccountCreationDTO creationDTO = new AccountCreationDTO("New Account", new BigDecimal("10.00"), Currency.USD);
 		Account account3 = accountMapper.toAccount(username, creationDTO);
 
 		assertEquals(creationDTO.name(), account3.getName());
 		assertEquals(creationDTO.initialDeposit(), account3.getBalance());
 		assertEquals(creationDTO.currency(), account3.getCurrency());
 
-		AccountCreationDTO nonexistent = new AccountCreationDTO("Nonexistent User", new BigDecimal("0.00"), "USD");
+		AccountCreationDTO nonexistent = new AccountCreationDTO("Nonexistent User", new BigDecimal("0.00"), Currency.USD);
 		assertThrows(UserNotFoundException.class, () -> {
 			accountMapper.toAccount("nonexistent", nonexistent);
 		});
@@ -706,14 +750,14 @@ class LedgerApplicationTests {
 	@Test
 	void testTransactionMapperMethods() {
 
-		Transaction transaction = new Transaction(account2, account, new BigDecimal("800.00"), "USD");
+		Transaction transaction = new Transaction(account2, account, new BigDecimal("800.00"), Currency.USD);
 		TransactionResponseDTO transactionDTO = transactionMapper.toDTO(transaction);
 
 		assertEquals(transaction.getId(), transactionDTO.id());
 		assertEquals(transaction.getSenderId(), transactionDTO.senderId());
 		assertEquals(transaction.getReceiverId(), transactionDTO.receiverId());
 		assertEquals(transaction.getAmount(), transactionDTO.amount());
-		assertEquals(transaction.getCurrency(), transactionDTO.currency());
+		assertEquals(transaction.getCurrency().toString(), transactionDTO.currency());
 		assertEquals(transaction.getTimestamp(), transactionDTO.timestamp());
 	}
 
@@ -729,7 +773,7 @@ class LedgerApplicationTests {
 			userService.createUser(idempotencyKey, userCreationDTO);
 		});
 
-		AccountCreationDTO accountCreationDTO = new AccountCreationDTO("Idempotent Account", new BigDecimal("100.00"), "USD");
+		AccountCreationDTO accountCreationDTO = new AccountCreationDTO("Idempotent Account", new BigDecimal("100.00"), Currency.USD);
 		assertThrows(IdempotencyKeyAlreadyExistsException.class, () -> {
 			accountService.createAccount(idempotencyKey, username, accountCreationDTO);
 		});
@@ -746,7 +790,7 @@ class LedgerApplicationTests {
 			accountService.changeName(idempotencyKey, username, account_id, accountPatchDTO);
 		});
 
-		TransactionCreationDTO transactionCreationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("50.00"), "USD");
+		TransactionCreationDTO transactionCreationDTO = new TransactionCreationDTO(account2_id, new BigDecimal("50.00"));
 		assertThrows(IdempotencyKeyAlreadyExistsException.class, () -> {
 			transactionService.moneyTransfer(idempotencyKey, username, account_id, transactionCreationDTO);
 		});
