@@ -742,7 +742,7 @@ class LedgerControllerTests {
             .thenReturn(mockDTO);
 
         TransactionCreationDTO mockBody 
-            = new TransactionCreationDTO(1111L, new BigDecimal("1.00"), Currency.GBP);
+            = new TransactionCreationDTO(1111L, new BigDecimal("1.00"));
 
         mockMvc.perform(post("/transactions/user/25/money-transfer").with(csrf())).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/transactions/user/25/money-transfer").with(user("not_user").roles("USER")).with(csrf())
@@ -869,41 +869,34 @@ class LedgerControllerTests {
         String nullReceiverId = "Receiver Id must not be null.";
         String nullAmount = "Transfer amount must not be null.";
         String invalidAmount = "Transfer amount must be greater than 0.";
-        String nullCurrency = "Please add currency.";
 
         mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(null, new BigDecimal("80.00"), Currency.USD)))
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(null, new BigDecimal("80.00"))))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(nullReceiverId));
 
         mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, null, Currency.USD)))
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, null)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(nullAmount));
 
         mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, new BigDecimal("-80.00"), Currency.USD)))
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, new BigDecimal("-80.00"))))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(invalidAmount));
 
         mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, BigDecimal.ZERO, Currency.USD)))
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, BigDecimal.ZERO)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(invalidAmount));
 
         mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(3L, new BigDecimal("80.00"), null)))
-            .header("Idempotency-Key", "key")).andExpect(status().isBadRequest()).andExpect(content().string(nullCurrency));
-
-        mockMvc.perform(post("/transactions/user/40/money-transfer").with(user("user").roles("USER")).with(csrf())
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(null, null, null)))
+            .content(objectMapper.writeValueAsString(new TransactionCreationDTO(null, null)))
             .header("Idempotency-Key", "key")).andExpect(status().isBadRequest())
             .andExpect(result -> {
                 String responseBody = result.getResponse().getContentAsString();
-                assertTrue(responseBody.contains(nullReceiverId) && responseBody.contains(nullAmount)
-                    && responseBody.contains(nullCurrency));
+                assertTrue(responseBody.contains(nullReceiverId) && responseBody.contains(nullAmount));
             });
     }
 }
